@@ -1,0 +1,4 @@
+# The ops this rules package starts as Jobs: none. propose_trial decides in-process and hands the
+# round's train/evaluate steps (the model stack's ops) the proposed configuration; the workflow's
+# own steps start those Jobs.
+ops: []
