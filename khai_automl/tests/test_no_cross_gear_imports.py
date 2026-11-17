@@ -31,19 +31,11 @@ class NoCrossGearImportsTests(unittest.TestCase):
                         offenders.append(f"{rel}: {name}")
         self.assertEqual(offenders, [])
 
-    def test_the_gears_own_code_stays_inside_its_contract(self):
-        """``gear/`` imports only ``khai.core.cv`` and ``khai.harness.cv`` (and the stdlib): no
-        other gear package, no GPU or numeric library."""
-        heavy = ("numpy", "torch", "PIL", "scipy", "cv2", "wandb", "onnx")
-        offenders = []
-        for path in sorted((ROOT / "gear").rglob("*.py")):
-            for name in _imports(path):
-                root = name.split(".")[0]
-                if root in heavy or any(
-                    name == gear or name.startswith(gear + ".") for gear in GEARS if gear != OWN
-                ):
-                    offenders.append(f"{path.relative_to(ROOT)}: {name}")
-        self.assertEqual(offenders, [])
+    def test_the_hpo_gear_lives_in_khai_not_here(self):
+        """The HPO gear's rules moved to khai (``khai.harness.cv.runner.gears.hpo_gear``): this
+        package carries no ``gear/`` and publishes no ``khai.gears`` entry point."""
+        self.assertFalse((ROOT / "gear").exists())
+        self.assertNotIn("khai.gears", (ROOT / "pyproject.toml").read_text().replace("No ``khai.gears``", ""))
 
 
 if __name__ == "__main__":
