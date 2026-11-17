@@ -5,19 +5,18 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "khai-automl"
 version = "0.1.0.dev0"
-description = "KHAI AutoML gear: the HPO gear's steps and decisions for the host (the hpo workflow's trial proposer)"
+description = "KHAI AutoML gear: the HPO gear's skill (its steps and trial proposer are khai's, khai.harness.cv.runner.gears.hpo_gear)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}
-dependencies = ["khai>=0.1.0.dev0,<0.2"]
+# khai 0.1.0.dev5 holds the HPO gear this repository no longer carries.
+dependencies = ["khai>=0.1.0.dev5,<0.2"]
 
 [project.optional-dependencies]
-gear = []
 test = []
-dev = ["khai-automl[gear,test]", "pytest>=8,<10", "pytest-cov>=5,<8", "import-linter>=2.1,<3"]
+dev = ["khai-automl[test]", "pytest>=8,<10", "pytest-cov>=5,<8"]
 
-[project.entry-points."khai.gears"]
-hpo_gear = "khai_automl.gear"
+# No ``khai.gears`` entry point: the HPO gear's rules are built into khai.
 
 [tool.setuptools.package-data]
 khai_automl = ["skills/**/*"]
@@ -25,24 +24,10 @@ khai_automl = ["skills/**/*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--import-mode=importlib --strict-markers"
-pythonpath = ["tests", "tests/gear"]
+pythonpath = ["tests"]
 markers = [
     "integration: end-to-end checks that start external processes or services",
 ]
-
-[tool.importlinter]
-root_packages = ["khai_automl"]
-include_external_packages = true
-
-# ``khai.harness`` cannot be named here: it is a subpackage of the external ``khai``
-# distribution, which lint-imports rejects — tests/test_no_cross_gear_imports.py covers the
-# boundary by AST instead. The gear may import ``khai.core.cv`` and ``khai.harness.cv`` only.
-[[tool.importlinter.contracts]]
-name = "the hpo gear runs on the agent side"
-type = "forbidden"
-source_modules = ["khai_automl.gear"]
-forbidden_modules = ["khai_data_services", "khai_pytorch", "khai_deploy",
-                     "numpy", "torch", "PIL", "scipy", "cv2"]
 
 [tool.ruff.lint]
 extend-select = ["PLC0415"]

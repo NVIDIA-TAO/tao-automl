@@ -5,10 +5,11 @@ sequential hyperparameter search over a bound model's declared search space.
 
 ## What this package is
 
-`khai_automl.gear` is the `khai.gears` entry point `hpo_gear`. It runs on the agent host and
-imports only `khai.core.cv` and `khai.harness.cv`. It starts no Jobs: a trial is the workflow's
-own `train` and `evaluate` steps of the model stack; this package decides which configuration
-each trial trains with.
+The HPO gear's rules are khai's own: `khai.harness.cv.runner.gears.hpo_gear` in tao-khai (once
+`khai_automl.gear`, the `khai.gears` entry point `hpo_gear`, which khai no longer reads). It runs
+on the agent host and imports only `khai.core.cv` and `khai.harness.cv`. It starts no Jobs: a
+trial is the workflow's own `train` and `evaluate` steps of the model stack; the gear decides
+which configuration each trial trains with.
 
 ## The `hpo` workflow
 
@@ -33,8 +34,8 @@ trials tolerated before the run stops; `round_failures`).
 
 ## The trial proposer
 
-`hpo.propose` is a deterministic in-process component (`gear/decisions/propose.py` over
-`gear/decisions/sampler.py`):
+`hpo.propose` is a deterministic in-process component (tao-khai
+`khai/harness/cv/runner/gears/hpo_gear/decisions/propose.py` over `decisions/sampler.py`):
 
 - Trial 1 with `default_first` returns the empty configuration (the model's defaults).
 - `random` draws seeded by `(seed, trial, attempt)` — the same request always proposes the same

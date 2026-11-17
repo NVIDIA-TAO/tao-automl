@@ -1,0 +1,4 @@
+[submodule "tao-core"]
+	path = tao-core
+	url = https://gitlab-master.nvidia.com/khai/tao-khai.git
+	branch = khai
