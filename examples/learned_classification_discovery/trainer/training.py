@@ -1,0 +1,213 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+"""Seeded minibatch logistic training with momentum and full-state continuation."""
+import copy
+import json
+import math
+import os
+from pathlib import Path
+import random
+import resource
+import time
+import tempfile
+from evaluator import evaluate, rows
+from model import features, logit
+from objective import loss_and_gradient
+
+SCIENTIFIC_STATE = (
+    "model",
+    "optimizer",
+    "scheduler",
+    "epoch",
+    "global_step",
+    "rng_state",
+)
+
+
+def publish_json(path, value):
+    """Publish a complete checkpoint file before an asynchronous interruption."""
+    descriptor, temporary = tempfile.mkstemp(prefix=".checkpoint-", dir=path.parent)
+    try:
+        with os.fdopen(descriptor, "w") as stream:
+            json.dump(value, stream, allow_nan=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+        parent = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(parent)
+        finally:
+            os.close(parent)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def tuples(value):
+    return tuple(tuples(child) for child in value) if isinstance(value, list) else value
+
+
+def initialize(config, seed):
+    rng = random.Random(seed)
+    size = len(features(0.0))
+    return {
+        "config": copy.deepcopy(config),
+        "model_fingerprint": config["model"]["fingerprint"],
+        "model": {"weights": [rng.gauss(0, 0.03) for _ in range(size)]},
+        "optimizer": {
+            "learning_rate": config["optimization"]["learning_rate"],
+            "momentum": config["optimization"]["momentum"],
+            "velocity": [0.0] * size,
+        },
+        "scheduler": {
+            "horizon": config["optimization"]["epochs"],
+            "completed_epochs": 0,
+            "base_learning_rate": config["optimization"]["learning_rate"],
+        },
+        "epoch": 0,
+        "global_step": 0,
+        "rng_state": rng.getstate(),
+        "curves": [],
+        "resources": {},
+        "best_score": None,
+        "selected_checkpoint": None,
+    }
+
+
+def step(state, batch):
+    weights = state["model"]["weights"]
+    gradients = [0.0] * len(weights)
+    losses = []
+    for value, label in batch:
+        loss, derivative = loss_and_gradient(logit(weights, value), label)
+        losses.append(loss)
+        for index, feature in enumerate(features(value)):
+            gradients[index] += derivative * feature / len(batch)
+    optimizer = state["optimizer"]
+    for index, gradient in enumerate(gradients):
+        velocity = optimizer["momentum"] * optimizer["velocity"][index] + gradient
+        optimizer["velocity"][index] = velocity
+        weights[index] -= optimizer["learning_rate"] * velocity
+    state["global_step"] += 1
+    if not all(math.isfinite(value) for value in [*weights, *gradients, *losses]):
+        raise ValueError("nonfinite training state")
+    return sum(losses) / len(losses), gradients
+
+
+def fit(config, output, seed=0, resume=None, stop_after=None, phase="smoke"):
+    exploration = {
+        "planning",
+        "smoke",
+        "baseline_verification",
+        "micro_hpo",
+        "full_hpo",
+        "composition",
+    }
+    if phase not in exploration | {"confirmation", "confirmation_baseline"}:
+        raise ValueError("unsupported training phase")
+    output = Path(output)
+    for directory in ("best", "latest"):
+        (output / directory).mkdir(parents=True, exist_ok=True)
+    state = (
+        json.loads(Path(resume).read_text(encoding="utf-8"))
+        if resume
+        else initialize(config, seed)
+    )
+    if resume:
+        if any(
+            state["config"][key] != config[key] for key in ("optimization", "model")
+        ):
+            raise ValueError("resume scientific configuration differs")
+        if state["training_phase"] != phase:
+            raise ValueError("resume phase differs")
+        if not isinstance(state["selected_checkpoint"], dict):
+            raise ValueError("resume requires the selected checkpoint state")
+    if state["scheduler"]["horizon"] != config["optimization"]["epochs"]:
+        raise ValueError("resume scheduler horizon differs")
+    if state["model_fingerprint"] != config["model"]["fingerprint"]:
+        raise ValueError("resume fingerprint differs")
+    if state["epoch"] != state["scheduler"]["completed_epochs"]:
+        raise ValueError("resume schedule cursor differs")
+    state["training_phase"] = phase
+    state["selection_policy"] = (
+        "exploration_metric_best" if phase in exploration else "fixed_final_epoch"
+    )
+    rng = random.Random()
+    rng.setstate(tuples(state["rng_state"]))
+    values = rows(config["data"]["train"])
+    size = config["optimization"]["batch_size"]
+    if type(size) is not int or size < 1:
+        raise ValueError("positive integer batch size required")
+    end = config["optimization"]["epochs"]
+    if stop_after is not None:
+        end = min(end, state["epoch"] + stop_after)
+    started, cpu_started = time.monotonic(), time.process_time()
+    previous = dict(state["resources"])
+    metadata = {
+        "model_fingerprint": state["model_fingerprint"],
+        "checkpoint_kind": "full_state",
+        "available_state": list(SCIENTIFIC_STATE),
+        "scheduler_horizon": state["scheduler"]["horizon"],
+    }
+    for directory in ("best", "latest"):
+        publish_json(output / directory / "metadata.json", metadata)
+    if resume:
+        selected = state["selected_checkpoint"]
+        publish_json(output / "best/model.json", {**selected, "selected_checkpoint": selected})
+    examples = 0
+    for epoch in range(state["epoch"], end):
+        order = list(range(len(values)))
+        rng.shuffle(order)
+        state["optimizer"]["learning_rate"] = state["scheduler"][
+            "base_learning_rate"
+        ] / (1 + 0.05 * epoch)
+        for offset in range(0, len(order), size):
+            batch = [values[index] for index in order[offset : offset + size]]
+            step(state, batch)
+            examples += len(batch)
+        state["epoch"] = epoch + 1
+        state["scheduler"]["completed_epochs"] = epoch + 1
+        state["rng_state"] = rng.getstate()
+        train_metric = evaluate(state["model"]["weights"], config, "train")[0]
+        metric = (
+            evaluate(state["model"]["weights"], config, "exploration")[0]
+            if phase in exploration
+            else {}
+        )
+        elapsed = time.monotonic() - started
+        state["curves"].append(
+            {
+                "epoch": epoch + 1,
+                "metrics": metric,
+                "training_accuracy": train_metric["accuracy"],
+                "seconds": previous.get("wall_time_seconds", 0.0) + elapsed,
+            }
+        )
+        state["resources"] = {
+            "wall_time_seconds": previous.get("wall_time_seconds", 0.0) + elapsed,
+            "cpu_hours": previous.get("cpu_hours", 0.0)
+            + (time.process_time() - cpu_started) / 3600,
+            "peak_cpu_memory_bytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            * 1024,
+            "throughput_per_second": examples / max(elapsed, 1e-9),
+            "accelerator_count": 0,
+            "cpu_count": 1,
+        }
+        if (
+            phase not in exploration
+            or state["best_score"] is None
+            or metric["accuracy"] > state["best_score"]
+        ):
+            state["best_score"] = metric.get("accuracy")
+            # A latest checkpoint must be sufficient in a fresh output directory,
+            # even if every resumed epoch is worse than the earlier metric best.
+            selected = copy.deepcopy(
+                {
+                    key: value
+                    for key, value in state.items()
+                    if key != "selected_checkpoint"
+                }
+            )
+            state["selected_checkpoint"] = selected
+            publish_json(output / "best/model.json", {**selected, "selected_checkpoint": selected})
+        publish_json(output / "latest/state.json", state)
+    return state

@@ -2103,6 +2103,8 @@ KNOWN_AUTOML_SETTINGS = frozenset({
     "automl_delete_intermediate_ckpt",
     "automl_early_stop_threshold",
     "automl_eval_interval",
+    "automl_fidelity_parameter",
+    "automl_initial_recommendation",
     "automl_kde_samples",
     "automl_max_concurrent",
     "automl_max_epochs",
@@ -2117,6 +2119,7 @@ KNOWN_AUTOML_SETTINGS = frozenset({
     "automl_perturbation_factor",
     "automl_population_size",
     "automl_range_override",
+    "automl_require_exact_rng_resume",
     "automl_reduction_factor",
     "automl_retain_failed_artifacts",
     "automl_top_n_percent",
@@ -4899,6 +4902,11 @@ class AutoMLRunner:
 _PLATFORMS = (
     "lepton", "slurm", "kubernetes", "docker", "brev", "virtualenv",
 )
+
+
+def supported_platforms() -> tuple[str, ...]:
+    """Return the stable platform names accepted by the legacy HPO runner."""
+    return _PLATFORMS
 
 
 def _make_sdk(platform: str, **sdk_kwargs):

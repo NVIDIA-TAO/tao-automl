@@ -1,0 +1,91 @@
+adapter_id: replace-me-command-adapter
+source_root: trainer-source
+source_revision: replace-with-full-commit-or-sha256-manifest
+base_config: train.yaml
+config_format: yaml
+train_command:
+  argv: [python, train.py, --config, "{config}", --output, "{output_dir}", --seed, "{seed}", --fold, "{fold}"]
+evaluation_command:
+  argv: [python, evaluate.py, --config, "{config}", --checkpoint, "{checkpoint}", --output, "{output_dir}", --split, "{split_name}"]
+smoke_command:
+  argv: [python, train.py, --config, "{config}", --output, "{output_dir}", --discovery-smoke]
+# This harness is operator-owned, hash-pinned, and runs outside the generated
+# patch trust domain. The checked-in template intentionally exits nonzero;
+# replace it with independent checks, then update the exact SHA-256 below.
+trusted_feasibility_harness:
+  entrypoint: discovery/trusted_feasibility.py
+  files:
+    discovery/trusted_feasibility.py: c8aee1c84a478e7ef3bca93da4aa2425b5997e06387d8e5f0fee64f122b24334
+  command:
+    argv: [python, "{trusted_harness}", --source, "{source_root}", --config, "{config}", --output, "{output_dir}"]
+metric_parser:
+  source: file
+  format: json
+  file_path: "{output_dir}/metrics.json"
+  metric_paths:
+    replace_me_primary: metrics.replace_me_primary
+    replace_me_secondary: metrics.replace_me_secondary
+  required_metrics: [replace_me_primary, replace_me_secondary]
+  # The slice object maps arbitrary slice/class/difficulty names to numeric
+  # metric objects. All values are retained as experiment evidence.
+  slice_metrics_path: diagnostics.slices
+  # Curve records must appear in strictly increasing step order. Duplicate,
+  # unordered, missing, nonnumeric, and nonfinite records fail closed.
+  learning_curve_path: training.curve
+  learning_curve_step_path: step
+  learning_curve_metric_paths:
+    replace_me_primary: metrics.replace_me_primary
+  learning_curve_wall_time_path: elapsed_seconds
+  # Only fields named by ResourceProfile may be parsed. Each is marked as
+  # trainer-reported; wall time and checkpoint bytes are measured by core.
+  resource_paths:
+    peak_gpu_memory_bytes: resources.peak_gpu_memory_bytes
+    peak_cpu_memory_bytes: resources.peak_cpu_memory_bytes
+    throughput_per_second: resources.throughput_per_second
+checkpoint_policy:
+  best_patterns: [checkpoints/best.ckpt]
+  latest_patterns: [checkpoints/latest.ckpt]
+  resume_argv: [--resume, "{checkpoint}"]
+  metadata_filename: checkpoint_metadata.json
+  # train.yaml must contain this path with the exact model_fingerprint value;
+  # the trainer must copy its resolved value into checkpoint metadata.
+  model_fingerprint_config_path: model.discovery_fingerprint
+schema_paths: [train.yaml]
+immutable_config_fields: [data.final_test]
+# These bindings are operator-authored facts, not LLM claims. Every config
+# mutation and recipe search parameter must match one. Literal paths also
+# cover descendants; `*` covers one component and terminal `**` any remainder.
+config_field_bindings:
+  - path_pattern: training.learning_rate
+    changed_surfaces: [optimizer]
+    checkpoint_shape_effect: preserves
+    public_hpo_exposed: true
+  - path_pattern: experimental.**
+    changed_surfaces: [trainer/experimental]
+    checkpoint_shape_effect: unknown
+    public_hpo_exposed: false
+dataset_fingerprint_inputs:
+  train: [data/train]
+  exploration: [data/exploration]
+  confirmation: [data/confirmation]
+  final_test: [data/final_test]
+relevant_source_files:
+  model: [model/**/*.py]
+  loss: [losses/**/*.py]
+  data: [data/**/*.py]
+  optimizer: [train.py]
+  scheduler: [train.py]
+  evaluation: [evaluate.py]
+  checkpointing: [train.py]
+plugin_locations: [plugins]
+model_identity: replace-me
+model_fingerprint: replace-with-model-fingerprint
+default_resource_profile:
+  gpu_hours: 1.0
+  wall_time_seconds: 3600
+capabilities:
+  one_batch_smoke: true
+  checkpoint_save_reload: true
+  full_state_resume: true
+  resource_preflight: true
+  plugin_extensions: true

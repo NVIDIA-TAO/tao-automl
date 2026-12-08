@@ -68,6 +68,7 @@ class AutoresearchBrain:
         max_experiments: int = 50,
         research_program: Optional[str] = None,
         evolvable_text_parameters: Optional[List[str]] = None,
+        llm_attempt_lifecycle=None,
     ):
         """Initialize the AutoresearchBrain."""
         self.context = context
@@ -113,7 +114,9 @@ class AutoresearchBrain:
                 len(self.custom_ranges), context.handler_id,
             )
 
-        self.llm_client = LLMClient(params=llm_params)
+        self.llm_client = LLMClient(
+            params=llm_params, attempt_lifecycle=llm_attempt_lifecycle
+        )
 
         self.tracker = ExperimentTracker(
             metric_direction="minimize" if _metric_is_minimized(metric) else "maximize"
@@ -547,14 +550,14 @@ class AutoresearchBrain:
     def load_state(
         context, state_store, network, parameters,
         llm_params=None, metric="kpi", max_experiments=50, research_program=None,
-        evolvable_text_parameters=None,
+        evolvable_text_parameters=None, llm_attempt_lifecycle=None,
     ):
         """Load autoresearch state from StateStore."""
         state = state_store.get_brain_info(context.id)
         brain = AutoresearchBrain(
             context, state_store, network, parameters,
             llm_params, metric, max_experiments, research_program,
-            evolvable_text_parameters,
+            evolvable_text_parameters, llm_attempt_lifecycle,
         )
 
         if state:
@@ -564,6 +567,7 @@ class AutoresearchBrain:
             brain.external_knowledge = state.get("external_knowledge")
             brain._initialized = state.get("initialized", bool(brain.tracker.best_spec))
             brain._consecutive_failures = state.get("consecutive_failures", 0)
+            brain.llm_client.restore_usage(state.get("llm_usage"))
             logger.info(
                 "Loaded autoresearch state: %d experiments, best_metric=%s",
                 len(brain.tracker.history), brain.tracker.best_metric,

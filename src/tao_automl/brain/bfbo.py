@@ -15,6 +15,9 @@ from tao_automl.utils.math_utils import (
     get_valid_options, get_option_weights, fix_input_dimension
 )
 from tao_automl.brain.base import AutoMLAlgorithmBase, is_nan_value
+from tao_automl.brain.initial_point import (
+    copy_initial_point, initial_design_point, validate_restored_initial_point,
+)
 from tao_automl.utils.spec_utils import get_flatten_specs
 from tao_automl.brain.bayesian import _get_total_epochs_from_specs
 
@@ -26,9 +29,10 @@ class BFBO(AutoMLAlgorithmBase):
 
     def __init__(self, context, state_store, network, parameters, metric="",
                  llm_params=None, enable_llm_range_narrowing=False,
-                 llm_analysis_interval=5):
+                 llm_analysis_interval=5, initial_recommendation=None):
         """Initialize the BFBO algorithm class"""
         super().__init__(context, state_store, network, parameters)
+        self.initial_recommendation = copy_initial_point(initial_recommendation)
 
         length_scale = [1.0] * len(self.parameters)
         kernel = ConstantKernel(1.0) * RBF(length_scale=length_scale, length_scale_bounds=(1e-2, 1e2))
@@ -291,6 +295,8 @@ class BFBO(AutoMLAlgorithmBase):
     def save_state(self):
         """Save the BFBO algorithm related variables to brain metadata"""
         state_dict = {}
+        if self.initial_recommendation is not None:
+            state_dict["initial_recommendation"] = self.initial_recommendation
         state_dict["Xs"] = np.array(self.Xs).tolist()
         state_dict["ys"] = np.array(self.ys).tolist()
         state_dict["kappa"] = self.kappa
@@ -300,10 +306,15 @@ class BFBO(AutoMLAlgorithmBase):
     @staticmethod
     def load_state(context, state_store, network, parameters, metric="",
                    llm_params=None, enable_llm_range_narrowing=False,
-                   llm_analysis_interval=5):
+                   llm_analysis_interval=5, initial_recommendation=None):
         """Load the BFBO algorithm related variables from brain metadata"""
         json_loaded = state_store.get_brain_info(context.id)
+        if json_loaded:
+            validate_restored_initial_point(
+                json_loaded.get("initial_recommendation"), initial_recommendation,
+            )
         _narrow_kwargs = {
+            "initial_recommendation": initial_recommendation,
             "llm_params": llm_params,
             "enable_llm_range_narrowing": enable_llm_range_narrowing,
             "llm_analysis_interval": llm_analysis_interval,
@@ -343,6 +354,10 @@ class BFBO(AutoMLAlgorithmBase):
         """Generates parameter values and appends to recommendations"""
         get_flatten_specs(self.default_train_spec, self.default_train_spec_flattened)
         if history == []:
+            initial = initial_design_point(self, self.initial_recommendation)
+            if initial is not None:
+                self.Xs.append(np.asarray(initial, dtype=float))
+                return [dict(self.initial_recommendation)]
             suggestions = np.random.rand(len(self.parameters))
             self.Xs.append(suggestions)
             recommendations = []

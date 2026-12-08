@@ -38,10 +38,13 @@ class LLMBrain(AutoMLAlgorithmBase):
         parameters,
         llm_params: Optional[Dict[str, Any]] = None,
         metric: str = "kpi",
+        llm_attempt_lifecycle=None,
     ):
         """Initialize the LLMBrain."""
         super().__init__(context, state_store, network, parameters)
-        self.llm_client = LLMClient(params=llm_params)
+        self.llm_client = LLMClient(
+            params=llm_params, attempt_lifecycle=llm_attempt_lifecycle
+        )
         self.metric = metric
         self.experiment_history: List[Dict[str, Any]] = []
         self.best_config: Optional[Dict[str, Any]] = None
@@ -249,15 +252,22 @@ class LLMBrain(AutoMLAlgorithmBase):
         self.state_store.save_brain_info(self.context.id, state)
 
     @staticmethod
-    def load_state(context, state_store, network, parameters, llm_params=None, metric="kpi"):
+    def load_state(
+        context, state_store, network, parameters, llm_params=None, metric="kpi",
+        llm_attempt_lifecycle=None,
+    ):
         """Load LLM brain state from StateStore."""
         state = state_store.get_brain_info(context.id)
-        brain = LLMBrain(context, state_store, network, parameters, llm_params, metric)
+        brain = LLMBrain(
+            context, state_store, network, parameters, llm_params, metric,
+            llm_attempt_lifecycle,
+        )
 
         if state:
             brain.experiment_history = state.get("experiment_history", [])
             brain.best_config = state.get("best_config")
             brain.best_metric = state.get("best_metric")
+            brain.llm_client.restore_usage(state.get("llm_usage"))
             logger.info(
                 "Loaded LLM brain state: %d experiments, best_metric=%s",
                 len(brain.experiment_history), brain.best_metric,

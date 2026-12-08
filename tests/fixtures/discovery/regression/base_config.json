@@ -1,0 +1,15 @@
+{
+  "estimator": {
+    "family": "tiny_affine_regressor",
+    "model_fingerprint": "tiny-affine-regressor-v1",
+    "coefficients": {"slope": 0.8, "intercept": 0.1}
+  },
+  "optimization": {"step_size": 0.05, "passes": 3},
+  "capabilities": {"quadratic_term": 0.02},
+  "inputs": {
+    "training_file": "samples/train.csv",
+    "exploration_file": "samples/exploration.csv",
+    "confirmation_file": "samples/confirmation.csv",
+    "final_holdout_file": "samples/final_holdout.csv"
+  }
+}

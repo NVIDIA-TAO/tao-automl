@@ -239,6 +239,8 @@ def test_automl_trains_public_model_in_isolated_virtualenv(tmp_path):
             "automl_max_recommendations": 2,
             "run_baseline": False,
             "run_final_evaluation": False,
+            # This check inspects every trial's files, not only the winner's.
+            "automl_delete_intermediate_ckpt": False,
         },
         automl_hyperparameters=["model.n_estimators", "model.max_depth"],
         workspace_path=str(tmp_path / "automl-state"),

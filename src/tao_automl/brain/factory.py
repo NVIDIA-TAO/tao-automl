@@ -81,6 +81,11 @@ class AlgorithmParams:
     automl_min_points_in_model: int = 10
     automl_max_trials: int = None  # ASHA: max configs to try (None = unlimited)
     automl_min_top_configs: int = 5  # ASHA: min configs that must reach final rung before stopping
+    # Optional trainer-declared dotted path used by budgeted algorithms.  This
+    # keeps the algorithms generic when a trainer calls its fidelity control
+    # something other than an epoch-shaped conventional name.
+    automl_fidelity_parameter: str = ""
+    automl_initial_recommendation: Optional[Dict[str, Any]] = None
 
     # LLM/agentic algorithm params
     llm_endpoint: str = ""
@@ -94,6 +99,10 @@ class AlgorithmParams:
     hybrid_enable_llm_range_narrowing: bool = False
     llm_analysis_interval: int = 5
     automl_delete_intermediate_ckpt: bool = True
+    # Discovery uses this private control to reject pre-snapshot optimizer
+    # histories whose post-restart recommendation stream cannot be exact.
+    # It defaults off so conventional HPO can still open legacy workspaces.
+    automl_require_exact_rng_resume: bool = False
 
     @classmethod
     def from_dict(cls, params_dict: Dict[str, Any]) -> 'AlgorithmParams':
@@ -117,8 +126,15 @@ class AlgorithmParams:
             automl_min_points_in_model=params_dict.get("automl_min_points_in_model", 10),
             automl_max_trials=params_dict.get("automl_max_trials", None),
             automl_min_top_configs=params_dict.get("automl_min_top_configs", 5),
+            automl_fidelity_parameter=str(
+                params_dict.get("automl_fidelity_parameter", "") or ""
+            ),
+            automl_initial_recommendation=params_dict.get("automl_initial_recommendation"),
             automl_delete_intermediate_ckpt=_as_bool(
                 params_dict.get("automl_delete_intermediate_ckpt", True)
+            ),
+            automl_require_exact_rng_resume=_as_bool(
+                params_dict.get("automl_require_exact_rng_resume", False)
             ),
             llm_endpoint=params_dict.get("llm_endpoint", params_dict.get("base_url", "")),
             llm_model=params_dict.get("llm_model", params_dict.get("model", "")),
@@ -167,7 +183,8 @@ class BrainFactory:
         parameters: Any,
         params: AlgorithmParams,
         metric: str = "loss",
-        resume: bool = False
+        resume: bool = False,
+        llm_attempt_lifecycle=None,
     ):
         """Create brain instance based on algorithm type
 
@@ -302,6 +319,7 @@ class BrainFactory:
                 "parameters": parameters,
                 "llm_params": params.get_llm_params(),
                 "metric": metric,
+                "llm_attempt_lifecycle": llm_attempt_lifecycle,
             }
         elif algo_lower in AlgorithmType.HYBRID:
             brain_class = HybridBrain
@@ -314,6 +332,7 @@ class BrainFactory:
                 "metric": metric,
                 "max_experiments": int(params.automl_max_experiments),
                 "enable_llm_range_narrowing": params.hybrid_enable_llm_range_narrowing,
+                "llm_attempt_lifecycle": llm_attempt_lifecycle,
             }
         elif algo_lower in AlgorithmType.AUTORESEARCH:
             brain_class = AutoresearchBrain
@@ -327,11 +346,27 @@ class BrainFactory:
                 "max_experiments": int(params.automl_max_experiments),
                 "research_program": params.research_program,
                 "evolvable_text_parameters": params.evolvable_text_parameters,
+                "llm_attempt_lifecycle": llm_attempt_lifecycle,
             }
         else:
             raise ValueError(f"AutoML Algorithm {algorithm} is not valid")
 
+        if params.automl_initial_recommendation is not None:
+            if brain_class not in (Bayesian, BFBO):
+                raise ValueError("initial recommendations currently require Bayesian or BFBO")
+            kwargs["initial_recommendation"] = params.automl_initial_recommendation
+
         # Create brain instance (load_state for resume, new instance otherwise)
-        if resume:
-            return brain_class.load_state(**kwargs)
-        return brain_class(**kwargs)
+        brain = brain_class.load_state(**kwargs) if resume else brain_class(**kwargs)
+        fidelity_parameter = params.automl_fidelity_parameter.strip()
+        if fidelity_parameter:
+            components = fidelity_parameter.split(".")
+            if any(
+                not component
+                or not component.replace("_", "a").isalnum()
+                or component[0].isdigit()
+                for component in components
+            ):
+                raise ValueError("automl_fidelity_parameter must be a dotted config path")
+            brain.fidelity_parameter = fidelity_parameter
+        return brain

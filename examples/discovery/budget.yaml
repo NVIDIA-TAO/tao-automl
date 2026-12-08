@@ -1,0 +1,12 @@
+global_compute_budget:
+  limits:
+    - {name: gpu_hours, limit: 100.0, unit: GPU-hour}
+    - {name: llm_calls, limit: 100.0, unit: call}
+  max_jobs: 200
+  max_concurrency: 8
+  exploration_reserve_fraction: 0.1
+  # Optional hierarchical sub-envelopes. Each path includes its descendants.
+  category_limits:
+    llm_research: {llm_calls: 30.0}
+    micro_hpo: {gpu_hours: 35.0}
+    full_hpo: {gpu_hours: 50.0}

@@ -2,16 +2,18 @@
 # SPDX-License-Identifier: Apache-2.0
 """Resume binds to durable controller and optimizer state before any trial recovery."""
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from tao_automl import AutoML
-from test_bayesian_failure_handling import _schema
+
+_SKILL = Path(__file__).resolve().parents[1] / "examples/virtualenv_random_forest/skill"
 
 
 def make_search(workspace, *, resume=False, session_id=None, algorithm="bayesian"):
-    schema = _schema()
+    schema = json.loads((_SKILL / "schemas/train.schema.json").read_text())
     settings = {"algorithm": algorithm, "metric": "accuracy",
                 "automl_max_recommendations": 4}
     if session_id is not None:
@@ -76,10 +78,9 @@ def test_invalid_identity_cannot_escape_state_namespace(tmp_path, identity):
 def test_runner_rejects_missing_resume_before_baseline_or_backend_actions(tmp_path):
     from unittest.mock import MagicMock
     from tao_automl.runner import AutoMLRunner
-    from test_runner import _write_fake_skill
 
     sdk, baseline = MagicMock(), MagicMock()
-    runner = AutoMLRunner(sdk=sdk, skill_dir=_write_fake_skill(tmp_path))
+    runner = AutoMLRunner(sdk=sdk, skill_dir=_SKILL)
     workspace = tmp_path / "missing-run"
     with pytest.raises(ValueError, match="Resume requires"):
         runner.run(workspace_path=str(workspace), resume=True, baseline_fn=baseline,
@@ -97,10 +98,9 @@ def test_runner_rejects_invalid_fresh_identity_before_side_effects(
 ):
     from unittest.mock import MagicMock
     from tao_automl.runner import AutoMLRunner
-    from test_runner import _write_fake_skill
 
     sdk, baseline = MagicMock(), MagicMock()
-    runner = AutoMLRunner(sdk=sdk, skill_dir=_write_fake_skill(tmp_path))
+    runner = AutoMLRunner(sdk=sdk, skill_dir=_SKILL)
     workspace = tmp_path / "fresh-run"
     if existing_workspace:
         workspace.mkdir()

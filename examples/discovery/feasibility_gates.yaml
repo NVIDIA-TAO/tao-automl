@@ -1,0 +1,25 @@
+feasibility_gates:
+  policy:
+    run_runtime: true
+    run_evaluation_parser: true
+    command_timeout_seconds: 120
+    # Retained diagnostic tail, in characters, after a command completes.
+    max_output_chars: 8000
+    # Hard per-stream capture ceiling. Crossing it terminates the process tree.
+    max_capture_bytes: 1048576
+    formatting_commands: []
+    static_analysis_commands: []
+    focused_test_commands: []
+  # Optional. Keep this omitted unless the executable is trusted by the
+  # operator. Dependency-changing recipes fail closed when it is absent.
+  # dependency_check:
+  #   argv:
+  #     - /opt/tao/bin/check-recipe-dependencies
+  #     - --source
+  #     - "{isolated_source}"
+  #     - --recipe
+  #     - "{recipe}"
+  #     - --dependencies
+  #     - "{dependency_manifest}"
+  #     - --output
+  #     - "{output}"

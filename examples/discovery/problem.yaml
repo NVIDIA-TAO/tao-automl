@@ -1,0 +1,68 @@
+problem_id: replace-me
+task_description: Describe the observed training problem and requested improvement.
+modalities: [replace-me]
+trainer:
+  model: replace-me
+  trainer: replace-me
+  framework: replace-me
+repository:
+  source_root: trainer-source
+  revision: replace-with-full-commit-or-sha256-manifest
+base_configuration: train.yaml
+training_command: []
+evaluation_command: []
+primary_metric:
+  name: replace_me
+  direction: maximize
+  evaluator_key: replace_me
+  definition: State the exact immutable metric semantics.
+dataset:
+  identity: replace-me
+  fingerprint: replace-with-dataset-fingerprint
+  modalities: [replace-me]
+  label_contract: State label semantics.
+  splits:
+    - {name: train, purpose: train, identity: train-v1, fingerprint: replace-me}
+    - {name: exploration, purpose: exploration_validation, identity: exploration-v1, fingerprint: replace-me}
+    - {name: confirmation, purpose: confirmation_validation, identity: confirmation-v1, fingerprint: replace-me}
+    - {name: final_test, purpose: final_test, identity: final-test-v1, fingerprint: replace-me}
+evaluator:
+  identity: replace-me
+  fingerprint: replace-with-evaluator-fingerprint
+  semantics: State preprocessing, aggregation, and tie-breaking exactly.
+validation_policy:
+  exploration_split_names: [exploration]
+  confirmation_split_names: [confirmation]
+  finalist_seeds: [3, 7, 11]
+  folds: 1
+  generate_confirmation_folds: false
+  deterministic_fold_seed: 0
+  bootstrap_samples: 1000
+  require_faithful_run: true
+  confirmation_aggregation: arithmetic_mean
+final_test_policy:
+  split_names: [final_test]
+  max_evaluations: 1
+  frozen_until_selection_sealed: true
+global_compute_budget:
+  limits:
+    - {name: gpu_hours, limit: 100.0, unit: GPU-hour}
+    - {name: llm_calls, limit: 100.0, unit: call}
+  max_jobs: 200
+  max_concurrency: 8
+target_improvement: 0.01
+comparison_protocol: Use identical evaluator, split fingerprints, fidelity, and seed policy.
+solution_constraints:
+  allowed_classes: [training-driven changes]
+  prohibited_classes: [test-derived selection]
+training_constraints:
+  required_behaviors: [full-state resume]
+  immutable_config_fields: [data.final_test]
+deployment_constraints:
+  required_properties: [single-inference operation]
+hardware_limits:
+  accelerator_type: replace-me
+  accelerator_count: 1
+  cpu_count: 8
+maximum_maturity_level: 3
+unresolved_facts: []

@@ -1,0 +1,60 @@
+automl:
+  mode: discovery
+  # One hard monotonic deadline shared by training and standalone evaluation.
+  # A resumed/retried logical attempt receives a fresh budget reservation.
+  trial_timeout_seconds: 3600
+  problem: problem.yaml
+  trainer_adapter: trainer_adapter.yaml
+  base_config: trainer-source/train.yaml
+  budget: budget.yaml
+  workspace: discovery-workspace
+  # Omit both fields for the explicit built-in local/local-command default
+  # (Linux Bubblewrap is required). `platform: slurm` selects the built-in TAO
+  # SDK provider and requires options.image to be an OCI @sha256 digest.
+  # A different explicit provider name selects an installed entry point.
+  platform: local
+  execution_backend:
+    provider: local-command
+    options: {}
+  repository_license: Apache-2.0
+  policy: reviewed
+  research:
+    # Transport performs one physical call per audit. A structurally invalid
+    # JSON/schema response may receive one separately budgeted exact-request
+    # attempt; no rejected response is repaired or coerced locally.
+    llm_max_retries: 1
+    llm_schema_validation_retries: 1
+  feasibility_gates:
+    policy:
+      run_runtime: true
+      run_evaluation_parser: true
+      command_timeout_seconds: 120
+      max_output_chars: 8000
+      max_capture_bytes: 1048576
+      formatting_commands: []
+      static_analysis_commands: []
+      focused_test_commands: []
+  discovery:
+    max_generations: 3
+    proposals_per_generation: 8
+    micro_hpo_trials: 4
+    micro_hpo_gpu_hours_per_recipe: 1.0
+    full_hpo_trials: 20
+    full_hpo_seed_from_screening: true
+    max_portfolio_size: 6
+    max_compositions: 4
+    inner_optimizer: auto
+    verify_baseline: true
+    confirmation_enabled: true
+    final_evaluation_enabled: true
+    phase_estimates:
+      context_building: {gpu_hours: 0.0, llm_calls: 0}
+      problem_compilation: {gpu_hours: 0.0, llm_calls: 1}
+      llm_research: {gpu_hours: 0.0, llm_calls: 1}
+      static_checks: {gpu_hours: 0.0, llm_calls: 0}
+      smoke_tests: {llm_calls: 0}
+      micro_hpo: {llm_calls: 0}
+      composition: {llm_calls: 0}
+      full_hpo: {llm_calls: 0}
+      confirmation: {llm_calls: 0}
+      final_evaluation: {llm_calls: 0}

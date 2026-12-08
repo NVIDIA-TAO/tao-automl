@@ -1,0 +1,5 @@
+{
+  "parameters": {
+    "estimator.coefficients.slope": {"type": "number", "minimum": 0.6, "maximum": 1.8}
+  }
+}

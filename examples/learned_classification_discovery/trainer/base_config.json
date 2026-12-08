@@ -1,0 +1,18 @@
+{
+  "model": {
+    "kind": "learned-logistic",
+    "fingerprint": "learned-logistic-v1"
+  },
+  "optimization": {
+    "learning_rate": 0.04,
+    "momentum": 0,
+    "batch_size": 8,
+    "epochs": 12
+  },
+  "data": {
+    "train": "data/train.csv",
+    "exploration": "data/exploration.csv",
+    "confirmation": "data/confirmation.csv",
+    "final_test": "data/final_test.csv"
+  }
+}

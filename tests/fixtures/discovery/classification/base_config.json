@@ -1,0 +1,14 @@
+{
+  "model": {
+    "kind": "tiny_linear_classifier",
+    "fingerprint": "tiny-linear-classifier-v1"
+  },
+  "training": {"decision_threshold": 0.55, "learning_rate": 0.1, "epochs": 2},
+  "experimental": {"feature_shift": 0.02},
+  "data": {
+    "train": "data/train.csv",
+    "exploration": "data/exploration.csv",
+    "confirmation": "data/confirmation.csv",
+    "final_test": "data/final_test.csv"
+  }
+}

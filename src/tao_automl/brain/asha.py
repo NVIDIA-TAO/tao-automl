@@ -75,10 +75,13 @@ class ASHA(AutoMLAlgorithmBase):
     def override_num_epochs(self, num_epochs):
         """Override num epochs parameter in train spec file"""
         spec = self.state_store.get_job_specs(self.context.id)
+        epoch_names = {
+            "num_epochs", "epochs", "n_epochs", "max_iters", "epoch", "max_epochs",
+        }
         for key1 in spec:
-            if key1 in ("training_config", "train_config", "train"):
+            if key1 in ("training_config", "train_config", "train", "training"):
                 for key2 in spec[key1]:
-                    if key2 in ("num_epochs", "epochs", "n_epochs", "max_iters", "epoch"):
+                    if key2 in epoch_names:
                         spec[key1][key2] = num_epochs
                     elif key2 in ("train_config"):
                         for key3 in spec[key1][key2]:
@@ -86,7 +89,7 @@ class ASHA(AutoMLAlgorithmBase):
                                 for key4 in spec[key1][key2][key3]:
                                     if key4 == "max_epochs":
                                         spec[key1][key2][key3][key4] = num_epochs
-            elif key1 in ("num_epochs"):
+            elif key1 in epoch_names:
                 spec[key1] = num_epochs
         self.state_store.save_job_specs(self.context.id, spec)
 
@@ -348,7 +351,7 @@ class ASHA(AutoMLAlgorithmBase):
                         results_at_rung = list(self.rung_results[rung_epochs])
                         results_at_rung.sort(key=lambda x: x[1], reverse=self.reverse_sort)
 
-                        for rank, (config_id, result) in enumerate(results_at_rung):
+                        for rank, (config_id, _result) in enumerate(results_at_rung):
                             if rank >= quota:
                                 break
                             if config_id in self.promoted_from_rung[rung_epochs]:

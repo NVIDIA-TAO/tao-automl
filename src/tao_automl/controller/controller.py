@@ -8,6 +8,8 @@ and tracks results.  It does NOT launch jobs -- the caller does that.
 Optionally integrates with Weights & Biases (wandb) for experiment tracking.
 """
 
+import hashlib
+import json
 import logging
 import os
 
@@ -33,6 +35,12 @@ _MULTI_FIDELITY_ALGORITHMS = frozenset({
 # Algorithms whose completion is determined by max recommendations count
 _MAX_REC_ALGORITHMS = frozenset({"bayesian", "b", "bfbo", "llm"})
 
+# Stored on only the newest recommendation so the optimizer RNG cursor and
+# issued controller history are committed by the same atomic JSON replace.
+_RNG_STATE_FIELD = "_optimizer_rng_state"
+_BRAIN_STATE_BINDING_FIELD = "_optimizer_brain_state_binding"
+_BRAIN_STATE_BINDING_VERSION = 1
+
 _BUDGET_KEY_NAMES = frozenset({
     "num_epochs",
     "epochs",
@@ -41,6 +49,45 @@ _BUDGET_KEY_NAMES = frozenset({
     "epoch",
     "max_epochs",
 })
+
+
+def _brain_state_digest(value):
+    """Return a process-independent digest for normalized persisted brain state."""
+    try:
+        serialized = json.dumps(
+            value,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("persisted optimizer brain state is not canonical JSON") from exc
+    return hashlib.sha256(serialized).hexdigest()
+
+
+def _validate_brain_state_binding(payload, brain_state):
+    """Validate one controller-to-brain commit binding and its current target."""
+    # pylint: disable=too-many-boolean-expressions
+    if not isinstance(payload, dict) or set(payload) != {
+        "version", "sha256",
+    }:
+        raise ValueError("persisted optimizer brain-state binding is malformed")
+    version = payload["version"]
+    digest = payload["sha256"]
+    if (
+        isinstance(version, bool)
+        or not isinstance(version, int)
+        or version != _BRAIN_STATE_BINDING_VERSION
+        or not isinstance(digest, str)
+        or len(digest) != 64
+        or any(character not in "0123456789abcdef" for character in digest)
+    ):
+        raise ValueError("persisted optimizer brain-state binding is malformed")
+    if brain_state is None or _brain_state_digest(brain_state) != digest:
+        raise ValueError(
+            "persisted optimizer brain state disagrees with controller commit"
+        )
 
 
 class Controller:
@@ -639,6 +686,22 @@ class Controller:
     def save_state(self):
         """Persist current controller state (history) to workspace."""
         serialized = [self._serialize_rec(r) for r in self.history]
+        capture_rng_state = getattr(self.brain, "capture_rng_state", None)
+        if serialized and callable(capture_rng_state):
+            serialized[-1][_RNG_STATE_FIELD] = capture_rng_state()
+            brain_state = self.state_store.get_brain_info(self.context.id)
+            if brain_state is None:
+                if getattr(
+                    self.settings, "automl_require_exact_rng_resume", False
+                ):
+                    raise ValueError(
+                        "exact optimizer resume requires persisted brain state"
+                    )
+            else:
+                serialized[-1][_BRAIN_STATE_BINDING_FIELD] = {
+                    "version": _BRAIN_STATE_BINDING_VERSION,
+                    "sha256": _brain_state_digest(brain_state),
+                }
         self.state_store.save_controller_info(self.context.id, serialized)
 
         # Also persist best recommendation
@@ -679,8 +742,65 @@ class Controller:
             objective_config=objective_config,
         )
 
+        exact_resume = getattr(
+            settings, "automl_require_exact_rng_resume", False
+        )
+        if (
+            exact_resume
+            and state_store.has_brain_info(context.id)
+            and not state_store.has_controller_info(context.id)
+        ):
+            raise ValueError(
+                "persisted optimizer brain state has no bound controller commit"
+            )
         saved = state_store.get_controller_info(context.id)
+        if (
+            not saved
+            and exact_resume
+            and state_store.get_brain_info(context.id) is not None
+        ):
+            raise ValueError(
+                "persisted optimizer brain state has no bound controller commit"
+            )
         if saved:
+            snapshots = [
+                (index, rec_dict[_RNG_STATE_FIELD])
+                for index, rec_dict in enumerate(saved)
+                if isinstance(rec_dict, dict) and _RNG_STATE_FIELD in rec_dict
+            ]
+            brain_bindings = [
+                (index, rec_dict[_BRAIN_STATE_BINDING_FIELD])
+                for index, rec_dict in enumerate(saved)
+                if (
+                    isinstance(rec_dict, dict)
+                    and _BRAIN_STATE_BINDING_FIELD in rec_dict
+                )
+            ]
+            if len(snapshots) > 1 or (
+                snapshots and snapshots[0][0] != len(saved) - 1
+            ):
+                raise ValueError(
+                    "persisted optimizer RNG state is not attached to only the "
+                    "newest recommendation"
+                )
+            if len(brain_bindings) > 1 or (
+                brain_bindings and brain_bindings[0][0] != len(saved) - 1
+            ):
+                raise ValueError(
+                    "persisted optimizer brain-state binding is not attached to "
+                    "only the newest recommendation"
+                )
+            if (
+                not snapshots
+                and exact_resume
+            ):
+                raise ValueError(
+                    "persisted optimizer history has no exact RNG resume snapshot"
+                )
+            if not brain_bindings and exact_resume:
+                raise ValueError(
+                    "persisted optimizer history has no exact brain-state binding"
+                )
             for rec_dict in saved:
                 rec = Recommendation(
                     identifier=int(rec_dict["id"]),
@@ -718,6 +838,22 @@ class Controller:
                     getattr(r, "checkpoint_window", 0)
                     for r in controller.history
                 )
+
+            if brain_bindings:
+                _validate_brain_state_binding(
+                    brain_bindings[0][1],
+                    state_store.get_brain_info(context.id),
+                )
+            if snapshots:
+                restore_rng_state = getattr(brain, "restore_rng_state", None)
+                if not callable(restore_rng_state):
+                    raise ValueError(
+                        "persisted optimizer RNG state cannot be restored by this brain"
+                    )
+                # Restore after the algorithm-specific and controller state are
+                # fully reconstructed so resume continues at the exact random
+                # draw following the last durably issued recommendation.
+                restore_rng_state(snapshots[0][1])
 
         logger.info(
             "Loaded controller state: %d recommendations, next_id=%d",

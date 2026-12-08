@@ -86,10 +86,13 @@ class BOHB(AutoMLAlgorithmBase):
     def override_num_epochs(self, num_epochs):
         """Override num epochs parameter in train spec file"""
         spec = self.state_store.get_job_specs(self.context.id)
+        epoch_names = {
+            "num_epochs", "epochs", "n_epochs", "max_iters", "epoch", "max_epochs",
+        }
         for key1 in spec:
-            if key1 in ("training_config", "train_config", "train"):
+            if key1 in ("training_config", "train_config", "train", "training"):
                 for key2 in spec[key1]:
-                    if key2 in ("num_epochs", "epochs", "n_epochs", "max_iters", "epoch"):
+                    if key2 in epoch_names:
                         spec[key1][key2] = num_epochs
                     elif key2 in ("train_config"):
                         for key3 in spec[key1][key2]:
@@ -97,7 +100,7 @@ class BOHB(AutoMLAlgorithmBase):
                                 for key4 in spec[key1][key2][key3]:
                                     if key4 == "max_epochs":
                                         spec[key1][key2][key3][key4] = num_epochs
-            elif key1 in ("num_epochs"):
+            elif key1 in epoch_names:
                 spec[key1] = num_epochs
         self.state_store.save_job_specs(self.context.id, spec)
 

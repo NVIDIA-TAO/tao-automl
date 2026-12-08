@@ -5,6 +5,8 @@ import numpy as np
 import math
 import logging
 from tao_automl._shared.bayesian import make_gp, negative_expected_improvement, optimize_acquisition
+import itertools
+import json
 
 from tao_automl.brain import network_utils
 from tao_automl.utils.math_utils import (
@@ -12,6 +14,9 @@ from tao_automl.utils.math_utils import (
     get_valid_options, get_option_weights, fix_input_dimension
 )
 from tao_automl.brain.base import AutoMLAlgorithmBase, is_nan_value
+from tao_automl.brain.initial_point import (
+    copy_initial_point, initial_design_point, validate_restored_initial_point,
+)
 from tao_automl.utils.spec_utils import get_flatten_specs
 
 logger = logging.getLogger(__name__)
@@ -41,7 +46,7 @@ class Bayesian(AutoMLAlgorithmBase):
 
     def __init__(self, context, state_store, network, parameters, metric="",
                  llm_params=None, enable_llm_range_narrowing=False,
-                 llm_analysis_interval=5):
+                 llm_analysis_interval=5, initial_recommendation=None):
         """Initialize the Bayesian algorithm class
 
         Args:
@@ -51,6 +56,7 @@ class Bayesian(AutoMLAlgorithmBase):
             parameters: automl sweepable parameters
         """
         super().__init__(context, state_store, network, parameters)
+        self.initial_recommendation = copy_initial_point(initial_recommendation)
         self.gp = make_gp(len(self.parameters))
         # The following 2 need to be stored
         self.Xs = []
@@ -350,6 +356,8 @@ class Bayesian(AutoMLAlgorithmBase):
     def save_state(self):
         """Save the Bayesian algorithm related variables to brain metadata"""
         state_dict = {}
+        if self.initial_recommendation is not None:
+            state_dict["initial_recommendation"] = self.initial_recommendation
         state_dict["Xs"] = np.array(self.Xs).tolist()  # List of np arrays
         state_dict["ys"] = np.array(self.ys).tolist()  # List
 
@@ -358,10 +366,15 @@ class Bayesian(AutoMLAlgorithmBase):
     @staticmethod
     def load_state(context, state_store, network, parameters, metric="",
                    llm_params=None, enable_llm_range_narrowing=False,
-                   llm_analysis_interval=5):
+                   llm_analysis_interval=5, initial_recommendation=None):
         """Load the Bayesian algorithm related variables to brain metadata"""
         json_loaded = state_store.get_brain_info(context.id)
+        if json_loaded:
+            validate_restored_initial_point(
+                json_loaded.get("initial_recommendation"), initial_recommendation,
+            )
         _narrow_kwargs = {
+            "initial_recommendation": initial_recommendation,
             "llm_params": llm_params,
             "enable_llm_range_narrowing": enable_llm_range_narrowing,
             "llm_analysis_interval": llm_analysis_interval,
@@ -403,6 +416,10 @@ class Bayesian(AutoMLAlgorithmBase):
         """Generates parameter values and appends to recommendations"""
         get_flatten_specs(self.default_train_spec, self.default_train_spec_flattened)
         if history == []:
+            initial = initial_design_point(self, self.initial_recommendation)
+            if initial is not None:
+                self.Xs.append(np.asarray(initial, dtype=float))
+                return [dict(self.initial_recommendation)]
             # default recommendation => random points
             # TODO: In production, this must be default values for a baseline
             suggestions = np.random.rand(len(self.parameters))
@@ -462,7 +479,68 @@ class Bayesian(AutoMLAlgorithmBase):
             logger.info(f"Recommendation param: {param_dict['parameter']} value: {recommendation_value}")
             recommendations.append(recommendation_value)
 
-        return [dict(zip([param["parameter"] for param in self.parameters], recommendations))]
+        proposal = dict(zip([param["parameter"] for param in self.parameters], recommendations))
+        replacement = self.unseen_finite_configuration(history, proposal)
+        if replacement is not None:
+            proposal, coordinates = replacement
+            # The observation must be fitted at the configuration actually run,
+            # not at the continuous EI point which decoded to a duplicate.
+            self.Xs[-1] = np.asarray(coordinates, dtype=float)
+            logger.info("Replaced duplicate categorical proposal with an unseen EI candidate")
+        return [proposal]
+
+    def unseen_finite_configuration(self, history, proposal, *, maximum_points=4096):
+        """Prefer untried points when continuous EI quantizes to a seen category.
+
+        This is the existing GP's acquisition function evaluated on a bounded
+        finite domain, not a second search algorithm. Continuous/mixed domains,
+        conditional parameters and exhausted domains retain their behavior.
+        Repeated observations remain possible after initial finite coverage.
+        The method is pure with respect to persisted state and random streams;
+        callers must retain its returned coordinates alongside the proposal.
+        """
+        def identity(values):
+            return json.dumps(values, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+        names = [parameter["parameter"] for parameter in self.parameters]
+        seen = {identity({name: item.specs[name] for name in names})
+                for item in history if all(name in item.specs for name in names)}
+        if identity(proposal) not in seen:
+            return None
+        domains = []
+        count = 1
+        for parameter in self.parameters:
+            if parameter.get("value_type") not in {"categorical", "ordered", "ordered_int"}:
+                return None
+            if parameter.get("depends_on") or parameter.get("conditional"):
+                return None
+            choices = get_valid_options(parameter, self.custom_ranges)
+            if not isinstance(choices, (list, tuple)) or not choices:
+                return None
+            count *= len(choices)
+            if count > maximum_points:
+                return None
+            domains.append(choices)
+        candidates = []
+        for values in itertools.product(*domains):
+            point = dict(zip(names, values))
+            key = identity(point)
+            if key in seen:
+                continue
+            try:
+                coordinates = initial_design_point(self, point)
+            except ValueError:
+                # Zero-weight or non-round-tripping categories are not legal
+                # alternatives in the current sampler domain.
+                continue
+            score = (float(self._expected_improvement(np.asarray(coordinates, dtype=float)))
+                     if self.ys else 0.0)
+            if math.isfinite(score):
+                candidates.append((score, key, point, coordinates))
+        if not candidates:
+            return None
+        _, _, point, coordinates = min(candidates, key=lambda candidate: candidate[:2])
+        return point, coordinates
 
     def update_gp(self):
         """Update gaussian regressor parameters"""

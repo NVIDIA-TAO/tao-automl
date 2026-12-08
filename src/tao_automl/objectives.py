@@ -70,6 +70,7 @@ class ObjectiveSpec:
 
     @classmethod
     def from_raw(cls, raw: str | dict[str, Any], fallback_direction: str | None = None) -> "ObjectiveSpec":
+        """Parse an objective name or validate its explicit weighted definition."""
         if isinstance(raw, str):
             metric = raw
             direction = normalize_direction(fallback_direction, metric)
@@ -117,18 +118,22 @@ class ObjectiveConfig:
 
     @property
     def is_multi_objective(self) -> bool:
+        """Return whether multiple objective values contribute to selection."""
         return len(self.objectives) > 1
 
     @property
     def metric_names(self) -> list[str]:
+        """List objective metric names in their configured order."""
         return [spec.metric for spec in self.objectives]
 
     @property
     def primary_direction(self) -> str:
+        """Return the direction of the first configured objective."""
         return self.objectives[0].direction
 
     @property
     def brain_metric(self) -> str:
+        """Choose a metric identity compatible with legacy optimizer direction rules."""
         if self.is_multi_objective:
             return "multi_objective_score"
         if self.primary_direction != implicit_direction(self.primary_metric):
@@ -137,6 +142,7 @@ class ObjectiveConfig:
 
     @property
     def score_direction(self) -> str:
+        """Return the scalarized score direction used for comparison."""
         if self.is_multi_objective:
             return "maximize"
         return self.primary_direction
@@ -170,6 +176,7 @@ class ObjectiveConfig:
         return {self.primary_metric: value}
 
     def validate_complete(self, values: dict[str, float]) -> None:
+        """Reject observations missing any configured objective."""
         missing = [spec.metric for spec in self.objectives if spec.metric not in values]
         if missing:
             raise ValueError(
@@ -199,6 +206,7 @@ class ObjectiveConfig:
         return float(score)
 
     def is_better_score(self, left: float, right: float) -> bool:
+        """Compare scalar scores according to the configured direction."""
         if self.score_direction == "minimize":
             return left < right
         return left > right
@@ -247,6 +255,7 @@ class ObjectiveConfig:
         return sorted(front, key=lambda rec: rec.id)
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize objective definitions and their scalarized score direction."""
         return {
             "primary_metric": self.primary_metric,
             "objectives": [

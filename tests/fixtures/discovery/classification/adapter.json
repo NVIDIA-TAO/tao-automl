@@ -1,0 +1,111 @@
+{
+  "adapter_id": "tiny-classification-command",
+  "source_root": ".",
+  "source_revision": "sha256:7c4bcd7dec653d0ebf52dd97dad1cc93f766a54776e52a1524b8a591af984405",
+  "base_config": "base_config.json",
+  "train_command": {
+    "argv": ["python", "trainer.py", "train", "--config", "{config}", "--output", "{output_dir}", "--seed", "{seed}", "--fold", "{fold}", "--fold-seed", "{fold_seed}", "--fold-count", "{fold_count}", "--fold-manifest", "{fold_manifest}"]
+  },
+  "evaluation_command": {
+    "argv": ["python", "trainer.py", "evaluate", "--checkpoint", "{checkpoint}", "--config", "{config}", "--output", "{output_dir}", "--split", "{split_name}", "--fold", "{fold}", "--fold-seed", "{fold_seed}", "--fold-count", "{fold_count}", "--fold-manifest", "{fold_manifest}"]
+  },
+  "smoke_command": {
+    "argv": ["python", "trainer.py", "smoke", "--config", "{config}", "--output", "{output_dir}"]
+  },
+  "trusted_feasibility_harness": {
+    "entrypoint": "trusted_feasibility_harness.py",
+    "files": {
+      "trusted_feasibility_harness.py": "2ef1716eece6a108991753ae007a8573c03cb560115130adf45ddfbb2fc0f658"
+    },
+    "command": {
+      "argv": ["python", "{trusted_harness}", "--source", "{source_root}", "--config", "{config}", "--output", "{output_dir}"]
+    }
+  },
+  "trusted_fold_partitioner": {
+    "entrypoint": "trusted_fold_partitioner.py",
+    "files": {
+      "trusted_fold_partitioner.py": "8ea199da6a09d1657fbbb4b6c86df7fbbbcfbf7743611e77896e923071ff68ed"
+    },
+    "command": {
+      "argv": ["python", "{trusted_fold_partitioner}", "--request", "{partition_request}", "--output", "{output_dir}"],
+      "cwd": "{output_dir}"
+    }
+  },
+  "metric_parser": {
+    "source": "stdout",
+    "format": "json",
+    "metric_paths": {
+      "accuracy": "metrics.accuracy",
+      "balanced_accuracy": "metrics.balanced_accuracy"
+    },
+    "required_metrics": ["accuracy", "balanced_accuracy"],
+    "slice_metrics_path": "slice_metrics",
+    "learning_curve_path": "learning_curve",
+    "learning_curve_step_path": "step",
+    "learning_curve_metric_paths": {"accuracy": "scores.accuracy"},
+    "learning_curve_wall_time_path": "elapsed_seconds",
+    "resource_paths": {
+      "peak_cpu_memory_bytes": "resources.peak_cpu_memory_bytes",
+      "throughput_per_second": "resources.throughput_per_second",
+      "inference_latency_ms": "resources.inference_latency_ms",
+      "accelerator_count": "resources.accelerator_count"
+    }
+  },
+  "checkpoint_policy": {
+    "best_patterns": ["best/best.ckpt"],
+    "latest_patterns": ["latest/latest.ckpt"],
+    "resume_argv": ["--resume", "{checkpoint}"],
+    "metadata_filename": "checkpoint_metadata.json",
+    "model_fingerprint_config_path": "model.fingerprint"
+  },
+  "schema_paths": ["base_config.json", "public_hpo_schema.json"],
+  "immutable_config_fields": ["model.kind", "data.final_test"],
+  "dataset_fingerprint_inputs": {
+    "train": ["data/train.csv"],
+    "exploration": ["data/exploration.csv"],
+    "confirmation": ["data/confirmation.csv"],
+    "final_test": ["data/final_test.csv"]
+  },
+  "relevant_source_files": {
+    "model": ["trainer.py", "model_definition.py"], "loss": ["training_objective.py"], "data": ["trainer.py"],
+    "optimizer": ["trainer.py"], "scheduler": ["trainer.py"],
+    "evaluation": ["trainer.py", "evaluation_contract.py"],
+    "checkpointing": ["trainer.py"]
+  },
+  "model_identity": "tiny-linear-classifier",
+  "model_fingerprint": "tiny-linear-classifier-v1",
+  "training_budget_config_paths": {"max_epochs": "training.epochs"},
+  "config_field_bindings": [
+    {
+      "path_pattern": "training.decision_threshold",
+      "changed_surfaces": ["loss", "evaluation"],
+      "checkpoint_shape_effect": "preserves",
+      "public_hpo_exposed": true
+    },
+    {
+      "path_pattern": "experimental.feature_shift",
+      "changed_surfaces": ["data/feature_transform", "evaluation"],
+      "checkpoint_shape_effect": "preserves",
+      "public_hpo_exposed": false
+    },
+    {
+      "path_pattern": "training.learning_rate",
+      "changed_surfaces": ["optimizer"],
+      "checkpoint_shape_effect": "preserves",
+      "public_hpo_exposed": false
+    },
+    {
+      "path_pattern": "training.epochs",
+      "changed_surfaces": ["scheduler"],
+      "checkpoint_shape_effect": "preserves",
+      "public_hpo_exposed": false
+    },
+    {
+      "path_pattern": "model.fingerprint",
+      "changed_surfaces": ["model", "checkpointing"],
+      "checkpoint_shape_effect": "unknown",
+      "public_hpo_exposed": false
+    }
+  ],
+  "default_resource_profile": {"gpu_hours": 0.001, "wall_time_seconds": 0.1, "peak_cpu_memory_bytes": 1048576, "accelerator_count": 1}
+}

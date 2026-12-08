@@ -1,0 +1,117 @@
+{
+  "adapter_id": "tiny-regression-command",
+  "source_root": ".",
+  "source_revision": "sha256:9008db9d840662ed92d2324b3f0b74b9f352377faa97b9914d6239457bd0613c",
+  "base_config": "base_config.json",
+  "train_command": {
+    "argv": ["python", "-m", "tiny_regression", "fit", "{config}", "{output_dir}", "--seed", "{seed}", "--fold", "{fold}", "--fold-seed", "{fold_seed}", "--fold-count", "{fold_count}", "--fold-manifest", "{fold_manifest}"]
+  },
+  "evaluation_command": {
+    "argv": ["python", "-m", "tiny_regression", "measure", "{checkpoint}", "{config}", "{output_dir}", "--split", "{split_name}", "--fold", "{fold}", "--fold-seed", "{fold_seed}", "--fold-count", "{fold_count}", "--fold-manifest", "{fold_manifest}"]
+  },
+  "smoke_command": {
+    "argv": ["python", "-m", "tiny_regression", "check", "{config}", "{output_dir}"]
+  },
+  "trusted_feasibility_harness": {
+    "entrypoint": "trusted_feasibility_harness.py",
+    "files": {
+      "trusted_feasibility_harness.py": "fbaff5c98e19ed7d9fdea54c0ad37a2dd8659ba70db31510dd07cd7b1f4ad5f4"
+    },
+    "command": {
+      "argv": ["python", "{trusted_harness}", "--source", "{source_root}", "--config", "{config}", "--output", "{output_dir}"]
+    }
+  },
+  "trusted_fold_partitioner": {
+    "entrypoint": "trusted_fold_partitioner.py",
+    "files": {
+      "trusted_fold_partitioner.py": "8ea199da6a09d1657fbbb4b6c86df7fbbbcfbf7743611e77896e923071ff68ed"
+    },
+    "command": {
+      "argv": ["python", "{trusted_fold_partitioner}", "--request", "{partition_request}", "--output", "{output_dir}"],
+      "cwd": "{output_dir}"
+    }
+  },
+  "metric_parser": {
+    "source": "stdout",
+    "format": "json_lines",
+    "metric_paths": {
+      "rmse": "evaluation.summary.rmse",
+      "mae": "evaluation.summary.mae"
+    },
+    "required_metrics": ["rmse", "mae"],
+    "slice_metrics_path": "evaluation.diagnostics.slices",
+    "learning_curve_path": "evaluation.trajectory",
+    "learning_curve_step_path": "iteration",
+    "learning_curve_metric_paths": {
+      "rmse": "measurements.rmse",
+      "mae": "measurements.mae"
+    },
+    "learning_curve_wall_time_path": "seconds",
+    "resource_paths": {
+      "cpu_hours": "evaluation.runtime.cpu_hours",
+      "peak_cpu_memory_bytes": "evaluation.runtime.peak_cpu_bytes",
+      "throughput_per_second": "evaluation.runtime.examples_per_second",
+      "accelerator_count": "evaluation.runtime.accelerator_count"
+    }
+  },
+  "checkpoint_policy": {
+    "best_patterns": ["selected/metric_best.json"],
+    "latest_patterns": ["progress/resume_latest.json"],
+    "resume_argv": ["--restore", "{checkpoint}"],
+    "metadata_filename": "metadata.json",
+    "model_fingerprint_config_path": "estimator.model_fingerprint"
+  },
+  "schema_paths": ["base_config.json", "public_hpo_schema.json"],
+  "immutable_config_fields": ["estimator.family", "inputs.final_holdout_file"],
+  "dataset_fingerprint_inputs": {
+    "train": ["samples/train.csv"],
+    "exploration": ["samples/exploration.csv"],
+    "confirmation": ["samples/confirmation.csv"],
+    "final_test": ["samples/final_holdout.csv"]
+  },
+  "relevant_source_files": {
+    "model": ["tiny_regression/core.py"],
+    "loss": ["tiny_regression/training_objective.py"],
+    "data": ["tiny_regression/core.py"],
+    "optimizer": ["tiny_regression/core.py"],
+    "scheduler": ["tiny_regression/core.py"],
+    "evaluation": ["tiny_regression/core.py", "tiny_regression/__main__.py", "tiny_regression/evaluation_contract.py"],
+    "checkpointing": ["tiny_regression/core.py"]
+  },
+  "model_identity": "tiny-affine-regressor",
+  "model_fingerprint": "tiny-affine-regressor-v1",
+  "training_budget_config_paths": {"max_epochs": "optimization.passes"},
+  "config_field_bindings": [
+    {
+      "path_pattern": "estimator.coefficients.slope",
+      "changed_surfaces": ["optimizer/initialization"],
+      "checkpoint_shape_effect": "preserves",
+      "public_hpo_exposed": true
+    },
+    {
+      "path_pattern": "capabilities.quadratic_term",
+      "changed_surfaces": ["model"],
+      "checkpoint_shape_effect": "preserves",
+      "public_hpo_exposed": false
+    },
+    {
+      "path_pattern": "optimization.step_size",
+      "changed_surfaces": ["optimizer"],
+      "checkpoint_shape_effect": "preserves",
+      "public_hpo_exposed": false
+    },
+    {
+      "path_pattern": "optimization.passes",
+      "changed_surfaces": ["scheduler"],
+      "checkpoint_shape_effect": "preserves",
+      "public_hpo_exposed": false
+    },
+    {
+      "path_pattern": "estimator.model_fingerprint",
+      "changed_surfaces": ["model", "checkpointing"],
+      "checkpoint_shape_effect": "unknown",
+      "public_hpo_exposed": false
+    }
+  ],
+  "default_resource_profile": {"gpu_hours": 0.001, "wall_time_seconds": 0.1, "peak_cpu_memory_bytes": 2097152, "accelerator_count": 1}
+}

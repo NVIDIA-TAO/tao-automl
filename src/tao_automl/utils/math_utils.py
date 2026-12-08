@@ -30,17 +30,20 @@ def fix_power_of_factor(value, factor=2):
 
 def clamp_value(value, v_min, v_max):
     """Clamps value within the given range"""
+    span = max(0.0, v_max - v_min)
     if value >= v_max:
-        epsilon = v_max / 10
+        epsilon = abs(v_max) / 10
         if epsilon == 0.0:
             epsilon = 0.0000001
-        value = v_max - epsilon
-    if value <= v_min:
-        epsilon = v_min / 10
+        epsilon = min(epsilon, span / 2)
+        value = max(v_min, v_max - epsilon)
+    elif value <= v_min:
+        epsilon = abs(v_min) / 10
         if epsilon == 0.0:
             epsilon = 0.0000001
-        value = v_min + epsilon
-    return value
+        epsilon = min(epsilon, span / 2)
+        value = min(v_max, v_min + epsilon)
+    return min(v_max, max(v_min, value))
 
 
 def get_valid_range(parameter_config, parent_params, custom_ranges=None):

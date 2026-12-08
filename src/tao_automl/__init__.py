@@ -269,6 +269,7 @@ class AutoML:
         resume=False,
         wandb_config=None,
         search_schema=None,
+        llm_attempt_lifecycle=None,
     ):
         """
         Args:
@@ -302,6 +303,10 @@ class AutoML:
                 configuration module for ``network``. Supplying a schema lets
                 external model scripts define searchable parameters without a
                 corresponding ``tao_automl.config.<network>`` package.
+            llm_attempt_lifecycle: Optional trusted hooks called immediately
+                before and after every physical LLM transport attempt. This is
+                kept outside ``settings`` so callbacks never enter persisted
+                user configuration.
         """
         # Lazy imports to avoid pulling in heavy deps (requests, omegaconf)
         # at package import time.
@@ -392,6 +397,7 @@ class AutoML:
             params=algo_params,
             metric=brain_metric,
             resume=resume,
+            llm_attempt_lifecycle=llm_attempt_lifecycle,
         )
 
         # 8. Controller

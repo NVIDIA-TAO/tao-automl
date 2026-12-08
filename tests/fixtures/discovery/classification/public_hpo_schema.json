@@ -1,0 +1,5 @@
+{
+  "parameters": {
+    "training.decision_threshold": {"type": "number", "minimum": 0.35, "maximum": 0.65}
+  }
+}

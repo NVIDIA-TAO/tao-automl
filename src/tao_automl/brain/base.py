@@ -1,10 +1,13 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 """AutoML algorithm's Base Class"""
-import math
-import numpy as np
-import random
+from collections.abc import Mapping
+import hashlib
 import logging
+import math
+import random
+
+import numpy as np
 
 
 from tao_automl.utils.math_utils import (
@@ -20,6 +23,22 @@ from tao_automl.utils import automl_helper
 
 
 logger = logging.getLogger(__name__)
+
+
+_RNG_STATE_VERSION = 1
+_NUMPY_RANDOM_ALGORITHM = "MT19937"
+_NUMPY_RANDOM_KEY_COUNT = 624
+_PYTHON_RANDOM_VERSION = 3
+_PYTHON_RANDOM_WORD_COUNT = 624
+_UINT32_MAX = 2**32 - 1
+
+
+def _stable_seed(seed_identity):
+    """Derive a process-independent 31-bit seed from an experiment identity."""
+    digest = hashlib.sha256(
+        b"tao-automl-seed-v1\0" + str(seed_identity).encode("utf-8")
+    ).digest()
+    return int.from_bytes(digest[:8], "big") % 2**31
 
 
 def is_nan_value(val):
@@ -66,7 +85,7 @@ class AutoMLAlgorithmBase:
         # Use the job ID by default, while allowing composite algorithms to
         # vary proposal seeds without changing the state-store job identity.
         seed_identity = getattr(context, "automl_seed_identity", context.id)
-        seed = hash(str(seed_identity)) % 2**31
+        seed = _stable_seed(seed_identity)
         np.random.seed(seed)
         random.seed(seed)
 
@@ -74,6 +93,145 @@ class AutoMLAlgorithmBase:
             "Initialized random seed: %s for job %s (seed identity: %s)",
             seed, context.id, seed_identity,
         )
+
+    @staticmethod
+    def capture_rng_state():
+        """Return a bounded, JSON-safe snapshot of the optimizer RNGs.
+
+        Existing AutoML brains historically use the module-level NumPy and
+        Python generators.  A controller restart therefore has to restore
+        both generators at the exact recommendation boundary; reseeding from
+        the session identity replays the beginning of the stream and changes
+        every later recommendation.
+        """
+        numpy_state = np.random.get_state()
+        python_state = random.getstate()
+        return {
+            "version": _RNG_STATE_VERSION,
+            "numpy": {
+                "algorithm": str(numpy_state[0]),
+                "keys": [int(value) for value in numpy_state[1]],
+                "position": int(numpy_state[2]),
+                "has_gaussian": int(numpy_state[3]),
+                "cached_gaussian": float(numpy_state[4]),
+            },
+            "python": {
+                "version": int(python_state[0]),
+                "state": [int(value) for value in python_state[1]],
+                "gaussian": (
+                    None
+                    if python_state[2] is None
+                    else float(python_state[2])
+                ),
+            },
+        }
+
+    @staticmethod
+    def restore_rng_state(payload):
+        """Validate and restore a snapshot returned by ``capture_rng_state``."""
+        # pylint: disable=too-many-boolean-expressions
+        if not isinstance(payload, Mapping) or set(payload) != {
+            "version", "numpy", "python",
+        }:
+            raise ValueError("persisted optimizer RNG state has an invalid schema")
+        if (
+            isinstance(payload["version"], bool)
+            or not isinstance(payload["version"], int)
+            or payload["version"] != _RNG_STATE_VERSION
+        ):
+            raise ValueError("persisted optimizer RNG state has an unsupported version")
+
+        numpy_payload = payload["numpy"]
+        if not isinstance(numpy_payload, Mapping) or set(numpy_payload) != {
+            "algorithm", "keys", "position", "has_gaussian", "cached_gaussian",
+        }:
+            raise ValueError("persisted NumPy RNG state has an invalid schema")
+        keys = numpy_payload["keys"]
+        if (
+            numpy_payload["algorithm"] != _NUMPY_RANDOM_ALGORITHM
+            or not isinstance(keys, list)
+            or len(keys) != _NUMPY_RANDOM_KEY_COUNT
+            or any(
+                isinstance(value, bool)
+                or not isinstance(value, int)
+                or value < 0
+                or value > _UINT32_MAX
+                for value in keys
+            )
+        ):
+            raise ValueError("persisted NumPy RNG state is invalid")
+        position = numpy_payload["position"]
+        has_gaussian = numpy_payload["has_gaussian"]
+        cached_gaussian = numpy_payload["cached_gaussian"]
+        if (
+            isinstance(position, bool)
+            or not isinstance(position, int)
+            or not 0 <= position <= _NUMPY_RANDOM_KEY_COUNT
+            or isinstance(has_gaussian, bool)
+            or not isinstance(has_gaussian, int)
+            or has_gaussian not in {0, 1}
+            or isinstance(cached_gaussian, bool)
+            or not isinstance(cached_gaussian, (int, float))
+            or not math.isfinite(float(cached_gaussian))
+        ):
+            raise ValueError("persisted NumPy RNG cursor is invalid")
+        numpy_state = (
+            _NUMPY_RANDOM_ALGORITHM,
+            np.asarray(keys, dtype=np.uint32),
+            position,
+            has_gaussian,
+            float(cached_gaussian),
+        )
+
+        python_payload = payload["python"]
+        if not isinstance(python_payload, Mapping) or set(python_payload) != {
+            "version", "state", "gaussian",
+        }:
+            raise ValueError("persisted Python RNG state has an invalid schema")
+        python_words = python_payload["state"]
+        if (
+            python_payload["version"] != _PYTHON_RANDOM_VERSION
+            or not isinstance(python_words, list)
+            or len(python_words) != _PYTHON_RANDOM_WORD_COUNT + 1
+            or any(
+                isinstance(value, bool)
+                or not isinstance(value, int)
+                or value < 0
+                or value > _UINT32_MAX
+                for value in python_words[:-1]
+            )
+            or isinstance(python_words[-1], bool)
+            or not isinstance(python_words[-1], int)
+            or not 0 <= python_words[-1] <= _PYTHON_RANDOM_WORD_COUNT
+        ):
+            raise ValueError("persisted Python RNG state is invalid")
+        python_gaussian = python_payload["gaussian"]
+        if (
+            python_gaussian is not None
+            and (
+                isinstance(python_gaussian, bool)
+                or not isinstance(python_gaussian, (int, float))
+                or not math.isfinite(float(python_gaussian))
+            )
+        ):
+            raise ValueError("persisted Python RNG Gaussian cache is invalid")
+        python_state = (
+            _PYTHON_RANDOM_VERSION,
+            tuple(python_words),
+            None if python_gaussian is None else float(python_gaussian),
+        )
+
+        previous_numpy = np.random.get_state()
+        previous_python = random.getstate()
+        try:
+            np.random.set_state(numpy_state)
+            random.setstate(python_state)
+        except Exception as exc:
+            # Validation above should make restoration infallible, but never
+            # leave one of the two global generators partially restored.
+            np.random.set_state(previous_numpy)
+            random.setstate(previous_python)
+            raise ValueError("persisted optimizer RNG state cannot be restored") from exc
 
     def on_recommendation_result(self, recommendation, history):
         """Observe a controller result before algorithm state is persisted.
@@ -92,8 +250,10 @@ class AutoMLAlgorithmBase:
         be present in the recommendation specs themselves.
         """
         spec = self.state_store.get_job_specs(self.context.id) or {}
-        epoch_names = {"num_epochs", "epochs", "n_epochs", "max_iters", "epoch"}
-        training_sections = {"training_config", "train_config", "train"}
+        epoch_names = {
+            "num_epochs", "epochs", "n_epochs", "max_iters", "epoch", "max_epochs",
+        }
+        training_sections = {"training_config", "train_config", "train", "training"}
         interval_names = {
             "validation_interval",
             "val_interval",
@@ -106,6 +266,10 @@ class AutoMLAlgorithmBase:
             "save_freq_in_epoch",
         }
         overrides = {}
+
+        fidelity_parameter = getattr(self, "fidelity_parameter", "")
+        if num_epochs is not None and fidelity_parameter:
+            overrides[fidelity_parameter] = num_epochs
 
         def walk(node, prefix="", in_training=False):
             if not isinstance(node, dict):

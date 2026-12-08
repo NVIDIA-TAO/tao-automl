@@ -58,9 +58,12 @@ class HybridStrategist:
         llm_client: Optional[LLMClient] = None,
         llm_params: Optional[Dict[str, Any]] = None,
         enable_range_narrowing: bool = False,
+        llm_attempt_lifecycle=None,
     ):
         """Initialize the HybridStrategist."""
-        self.llm_client = llm_client or LLMClient(params=llm_params)
+        self.llm_client = llm_client or LLMClient(
+            params=llm_params, attempt_lifecycle=llm_attempt_lifecycle
+        )
         self.enable_range_narrowing = enable_range_narrowing
         self.completed_phases: List[Dict[str, Any]] = []
         self.full_history: List[Dict[str, Any]] = []
@@ -575,7 +578,7 @@ class HybridStrategist:
         current = usage.to_dict() if usage is not None and hasattr(usage, "to_dict") else {}
         keys = (
             "prompt_tokens", "completion_tokens", "total_tokens", "num_calls",
-            "total_latency_ms", "errors",
+            "total_latency_ms", "errors", "num_attempts",
         )
         combined = {
             key: self._restored_llm_usage.get(key, 0) + current.get(key, 0)
@@ -590,6 +593,7 @@ class HybridStrategist:
         data: Dict[str, Any],
         llm_params=None,
         enable_range_narrowing: Optional[bool] = None,
+        llm_attempt_lifecycle=None,
     ) -> "HybridStrategist":
         """Deserialize state."""
         if enable_range_narrowing is None:
@@ -597,10 +601,16 @@ class HybridStrategist:
         strategist = cls(
             llm_params=llm_params,
             enable_range_narrowing=enable_range_narrowing,
+            llm_attempt_lifecycle=llm_attempt_lifecycle,
         )
         strategist.completed_phases = data.get("completed_phases", [])
         strategist.full_history = data.get("full_history", [])
-        strategist._restored_llm_usage = data.get("llm_usage", {})
+        strategist._restored_llm_usage = dict(data.get("llm_usage", {}))
+        strategist._restored_llm_usage.setdefault(
+            "num_attempts",
+            strategist._restored_llm_usage.get("num_calls", 0)
+            + strategist._restored_llm_usage.get("errors", 0),
+        )
         strategist.invalid_plan_responses = int(data.get("invalid_plan_responses", 0))
         strategist.fallback_plans = int(data.get("fallback_plans", 0))
         return strategist
@@ -628,6 +638,7 @@ class HybridBrain:
         metric: str = "kpi",
         max_experiments: int = 50,
         enable_llm_range_narrowing: bool = False,
+        llm_attempt_lifecycle=None,
     ):
         """Initialize the HybridBrain."""
         self.context = context
@@ -638,6 +649,7 @@ class HybridBrain:
         self.llm_params = llm_params
         self.max_experiments = max_experiments
         self.enable_llm_range_narrowing = enable_llm_range_narrowing
+        self.llm_attempt_lifecycle = llm_attempt_lifecycle
         self.base_custom_ranges = copy.deepcopy(
             self.state_store.get_custom_param_ranges(self.context.handler_id) or {}
         )
@@ -645,6 +657,7 @@ class HybridBrain:
         self.strategist = HybridStrategist(
             llm_params=llm_params,
             enable_range_narrowing=enable_llm_range_narrowing,
+            llm_attempt_lifecycle=llm_attempt_lifecycle,
         )
         self.current_plan: Optional[Dict[str, Any]] = None
         self.current_sub_brain = None
@@ -921,6 +934,7 @@ class HybridBrain:
                 params=algo_params,
                 metric=self.metric,
                 resume=False,
+                llm_attempt_lifecycle=self.llm_attempt_lifecycle,
             )
             self.num_epochs_per_experiment = getattr(
                 self.current_sub_brain, 'num_epochs_per_experiment', 0
@@ -949,13 +963,14 @@ class HybridBrain:
     def load_state(
         context, state_store, network, parameters,
         llm_params=None, metric="kpi", max_experiments=50,
-        enable_llm_range_narrowing=False,
+        enable_llm_range_narrowing=False, llm_attempt_lifecycle=None,
     ):
         """Load hybrid brain state."""
         state = state_store.get_brain_info(context.id)
         brain = HybridBrain(
             context, state_store, network, parameters,
             llm_params, metric, max_experiments, enable_llm_range_narrowing,
+            llm_attempt_lifecycle,
         )
 
         if state:
@@ -972,6 +987,7 @@ class HybridBrain:
                     strategist_data,
                     llm_params,
                     enable_range_narrowing=brain.enable_llm_range_narrowing,
+                    llm_attempt_lifecycle=llm_attempt_lifecycle,
                 )
             else:
                 brain.strategist.enable_range_narrowing = brain.enable_llm_range_narrowing

@@ -94,8 +94,12 @@ class HyperBand(AutoMLAlgorithmBase):
         Returns:
             bool: True if parameter controls epoch count
         """
+        if param_name == getattr(self, "fidelity_parameter", ""):
+            return True
         # Simple epoch parameter names at root level
-        if param_name in ("num_epochs", "epochs", "n_epochs", "max_iters", "epoch"):
+        if param_name in (
+            "num_epochs", "epochs", "n_epochs", "max_iters", "epoch", "max_epochs"
+        ):
             return True
 
         # Split the parameter name to check nested paths
@@ -103,7 +107,7 @@ class HyperBand(AutoMLAlgorithmBase):
 
         # Check if any part is in epoch-related config sections
         has_training_config = any(
-            p in ("training_config", "train_config", "train") for p in parts
+            p in ("training_config", "train_config", "train", "training") for p in parts
         )
         has_epoch_key = any(
             p in ("num_epochs", "epochs", "n_epochs", "max_iters", "epoch", "max_epochs")
@@ -119,10 +123,13 @@ class HyperBand(AutoMLAlgorithmBase):
         parameters in the spec, regardless of automl_params settings.
         """
         spec = self.state_store.get_job_specs(self.context.id)
+        epoch_names = {
+            "num_epochs", "epochs", "n_epochs", "max_iters", "epoch", "max_epochs",
+        }
         for key1 in spec:
-            if key1 in ("training_config", "train_config", "train"):
+            if key1 in ("training_config", "train_config", "train", "training"):
                 for key2 in spec[key1]:
-                    if key2 in ("num_epochs", "epochs", "n_epochs", "max_iters", "epoch"):
+                    if key2 in epoch_names:
                         spec[key1][key2] = num_epochs
                     elif key2 in ("train_config"):
                         for key3 in spec[key1][key2]:
@@ -130,7 +137,7 @@ class HyperBand(AutoMLAlgorithmBase):
                                 for key4 in spec[key1][key2][key3]:
                                     if key4 == "max_epochs":
                                         spec[key1][key2][key3][key4] = num_epochs
-            elif key1 in ("num_epochs"):
+            elif key1 in epoch_names:
                 spec[key1] = num_epochs
         self.state_store.save_job_specs(self.context.id, spec)
 
@@ -142,9 +149,14 @@ class HyperBand(AutoMLAlgorithmBase):
         base spec actually launch the requested epoch count.
         """
         spec = self.state_store.get_job_specs(self.context.id) or {}
-        epoch_names = {"num_epochs", "epochs", "n_epochs", "max_iters", "epoch"}
-        training_sections = {"training_config", "train_config", "train"}
+        epoch_names = {
+            "num_epochs", "epochs", "n_epochs", "max_iters", "epoch", "max_epochs",
+        }
+        training_sections = {"training_config", "train_config", "train", "training"}
         overrides = {}
+        fidelity_parameter = getattr(self, "fidelity_parameter", "")
+        if fidelity_parameter:
+            overrides[fidelity_parameter] = num_epochs
 
         def walk(node, prefix="", in_training=False):
             if not isinstance(node, dict):
@@ -160,8 +172,8 @@ class HyperBand(AutoMLAlgorithmBase):
                 walk(value, full, child_in_training)
 
         walk(spec)
-        if "num_epochs" in spec:
-            overrides["num_epochs"] = num_epochs
+        for key in epoch_names.intersection(spec):
+            overrides[key] = num_epochs
         return overrides
 
     def generate_automl_param_rec_value(self, parameter_config):
