@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "optimization": {
+      "type": "object",
+      "properties": {
+        "learning_rate": {
+          "type": "number",
+          "minimum": 0.005,
+          "maximum": 0.3,
+          "default": 0.03,
+          "automl_enabled": true
+        }
+      }
+    }
+  }
+}

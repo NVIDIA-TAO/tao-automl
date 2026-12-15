@@ -1,0 +1,18 @@
+{
+  "model": {
+    "kind": "two-layer-classifier",
+    "fingerprint": "two-layer-classifier-v1"
+  },
+  "optimization": {
+    "learning_rate": 0.03,
+    "momentum": 0.9,
+    "batch_size": 16,
+    "epochs": 30
+  },
+  "data": {
+    "train": "data/train.csv",
+    "exploration": "data/exploration.csv",
+    "confirmation": "data/confirmation.csv",
+    "final_test": "data/final_test.csv"
+  }
+}
