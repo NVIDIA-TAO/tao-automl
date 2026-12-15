@@ -98,8 +98,25 @@ def resolve_recipe_parameter_extensions(
         patches, new_files = recipe.source_patch_operations, recipe.new_source_files
         parameters, mutations = recipe.recipe_search_space, recipe.configuration_mutations
     operations = {item.relative_path: item for item in (*patches, *new_files)}
-    if len(operations) != len(patches) + len(new_files):
+    added = [item.relative_path for item in new_files]
+    patched = [item.relative_path for item in patches]
+    if len(set(added)) != len(added) or set(added) & set(patched):
         raise ValueError("extension source operations must have distinct exact destinations")
+    # One file may be changed more than once, as when a refinement places a
+    # change after its parent's. Every change after the first must state the
+    # exact text it applies to, so the sequence has one possible result. A
+    # composition of several parents is assembled from changes that each start
+    # from the original file, so it keeps one change per file.
+    changed: set[str] = set()
+    for item in patches:
+        if item.relative_path in changed:
+            if len(recipe.parent_recipe_ids) > 1:
+                raise ValueError("extension source operations must have distinct exact destinations")
+            if item.expected_sha256 is None:
+                raise ValueError(
+                    "a further extension source change to one file requires its exact base SHA-256"
+                )
+        changed.add(item.relative_path)
     names = [item.parameter.name for item in declarations]
     if len(set(names)) != len(names):
         raise ValueError("recipe parameter extension paths must be unique")

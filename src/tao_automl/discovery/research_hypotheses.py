@@ -9,11 +9,11 @@ that science without weakening ResearchProposal, compiler, or budget contracts.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import Enum
 import re
 
-from .schema import SchemaValidationError, StrictSchema, canonical_hash
+from .schema import ResearchIntent, SchemaValidationError, StrictSchema, canonical_hash
 
 
 class HypothesisRequirementKind(str, Enum):
@@ -60,7 +60,14 @@ class HypothesisRequirement(StrictSchema):
 
 @dataclass(frozen=True, slots=True)
 class ResearchHypothesis(StrictSchema):
-    """A falsifiable causal proposal whose implementation is not yet authorized."""
+    """A falsifiable causal proposal whose implementation is not yet authorized.
+
+    ``observed_failure`` keeps its historical name. For a failure-driven
+    hypothesis it is the observed failure. For any other ``research_intent``
+    it states the grounding that intent requires: the untested mechanism or
+    degree of freedom, the assumption being challenged, the response to be
+    characterized, or the unexpected measured result being followed up.
+    """
 
     hypothesis_id: str
     generation_number: int
@@ -77,9 +84,15 @@ class ResearchHypothesis(StrictSchema):
     evidence_questions: tuple[str, ...] = ()
     previous_hypothesis_ids: tuple[str, ...] = ()
     evidence_driven_difference: str = ""
+    # Absent on records written before intents existed (failure-driven).
+    research_intent: ResearchIntent | None = field(
+        default=None, metadata={"omit_empty_for_compatibility": True}
+    )
 
     def __post_init__(self) -> None:
         """Require bounded, falsifiable science and explicit missing facts."""
+        if self.research_intent is not None and not isinstance(self.research_intent, ResearchIntent):
+            raise SchemaValidationError("hypothesis research_intent must be a typed ResearchIntent")
         for name in ("hypothesis_id", "title", "observed_failure", "mechanism",
                      "expected_effect", "measurement_plan", "falsification_criterion"):
             _text(getattr(self, name), f"hypothesis.{name}")

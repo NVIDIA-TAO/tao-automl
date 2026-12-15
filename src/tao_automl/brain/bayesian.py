@@ -15,7 +15,7 @@ from tao_automl.utils.math_utils import (
 )
 from tao_automl.brain.base import AutoMLAlgorithmBase, is_nan_value
 from tao_automl.brain.initial_point import (
-    copy_initial_point, initial_design_point, validate_restored_initial_point,
+    copy_initial_point, initial_design_point, starting_point, validate_restored_initial_point,
 )
 from tao_automl.utils.spec_utils import get_flatten_specs
 
@@ -416,7 +416,7 @@ class Bayesian(AutoMLAlgorithmBase):
         """Generates parameter values and appends to recommendations"""
         get_flatten_specs(self.default_train_spec, self.default_train_spec_flattened)
         if history == []:
-            initial = initial_design_point(self, self.initial_recommendation)
+            initial = starting_point(self)
             if initial is not None:
                 self.Xs.append(np.asarray(initial, dtype=float))
                 return [dict(self.initial_recommendation)]

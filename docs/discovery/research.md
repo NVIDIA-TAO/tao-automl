@@ -211,15 +211,18 @@ repository location cannot promote them into implementation proof.
 Discovery uses scoped, typed role calls rather than one free-form prompt. The
 logical roles cover problem compilation; baseline, data/label, metric/loss,
 model/architecture, optimization, task-specific, literature, and systems
-diagnosis; independent scientific criticism; implementation planning;
-experiment-result analysis; and next-generation synthesis.
+diagnosis; exploratory research that needs no observed failure; independent
+scientific criticism; implementation planning; experiment-result analysis; and
+next-generation synthesis.
 
 ### Research breadth is more than a role name
 
 The current trainer is evidence about available implementation routes, not a
-catalog of permitted scientific mechanisms. Researchers should first connect an
-observed failure to a causal intervention, then choose the lowest sufficient
-implementation level for that **same mechanism**. A distinct generated method
+catalog of permitted scientific mechanisms. Researchers should first ground an
+idea as its declared research intent requires (an observed failure, an untested
+mechanism, a challenged assumption, a response to characterize or an unexpected
+result to follow up; see [exploration](exploration.md)), then choose the lowest
+sufficient implementation level for that **same mechanism**. A distinct generated method
 must not be replaced with an unrelated existing knob merely because the knob is
 easier to implement. For existing capabilities, source evidence must verify the
 mechanism itself. For a new implementation, it must verify the integration point,
@@ -584,6 +587,14 @@ For example, the default width-one schedule reaches all four categories by its
 ninth later wave, instead of assigning refinement forever. A category with a
 very small positive weight can take longer; zero-weight categories never appear.
 
+Two adjustments are made to a wave after its schedule is computed, and neither
+moves any other generation's positions. A wave of four or more proposals whose
+schedule holds no high-novelty slot gives it one. When the generation that just
+ran produced a lead, a follow-up reserve (`follow_up_unexpected_results`,
+default 0.15, not serialized at its default) is taken as well. Each slot comes
+from the category that holds the most relative to its share in that wave. Both
+are described under [exploration](exploration.md).
+
 Refinement requires authenticated measured parent recipes; composition requires
 authoritative compatible parent sets. Their unavailable slots are redistributed
 through the eligible weighted stream at the same global offset, within the same
@@ -617,7 +628,7 @@ having a finite metric is not evidence of confidence 1.0.
 ## Research-call planning and remaining allowances
 
 Controller research reservations follow the built-in engine's actual schedule:
-eight initial investigators, one independent critic and one batched planner.
+nine initial investigators, one independent critic and one batched planner.
 Later waves reserve analysis, one synthesis call per eligible allocated category,
 and critique/planning when a category can produce candidates. Dry-run assumes
 unknown parent availability conservatively; runtime may omit parent-dependent

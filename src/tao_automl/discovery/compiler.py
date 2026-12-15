@@ -1910,7 +1910,9 @@ def _bind_config_surfaces(
 def _validate_extension_materialization(plan: ExperimentPlan, source_root: Path) -> None:
     """Reject missing/no-op consumer edits; this is not runtime behavior proof."""
     consumers = {path for item in plan.recipe_parameter_extensions for path in item.consumer_files}
-    patches = {item.relative_path: item for item in plan.source_patch_operations}
+    patches: dict[str, list[Any]] = {}
+    for item in plan.source_patch_operations:
+        patches.setdefault(item.relative_path, []).append(item)
     additions = {item.relative_path: item for item in plan.new_source_files}
     for relative in sorted(consumers):
         path = _safe_destination(source_root, relative, allow_absent=False)
@@ -1918,7 +1920,8 @@ def _validate_extension_materialization(plan: ExperimentPlan, source_root: Path)
             raise RecipeCompilationError("recipe extension consumer is not a regular source file")
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if relative in patches:
-            if digest == patches[relative].expected_sha256:
+            # The final text must differ from the text every change started from.
+            if any(digest == item.expected_sha256 for item in patches[relative]):
                 raise RecipeCompilationError("recipe extension consumer patch is a no-op")
         elif relative in additions:
             if not additions[relative].content.strip() or digest != additions[relative].content_sha256:

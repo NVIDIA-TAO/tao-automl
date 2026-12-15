@@ -144,10 +144,19 @@ from .research import (
 )
 from .research_cache import SQLiteResearchCallCache
 from .secure_io import atomic_write_text, ensure_directory_nofollow
+from .expectations import (
+    BaselineReference,
+    baseline_reference,
+    build_expectation_ledger,
+    MINIMUM_REPLICATION_PAIRS,
+    open_leads,
+    replication_candidates,
+)
 from .schema import (
     CheckpointShapeEffect,
     ConfirmationAggregation,
     DependencyChange,
+    ExpectationRecord,
     ExperimentPlan,
     ExperimentResult,
     ExperimentStatus,
@@ -166,6 +175,7 @@ from .schema import (
     StrictSchema,
     canonical_hash,
     canonical_json,
+    effective_research_intent,
 )
 from .store import (
     ClaimDisposition,
@@ -175,6 +185,21 @@ from .store import (
     sanitize_persisted_diagnostic,
 )
 from .training_context import SelectedTrainingContext, build_selected_training_context
+
+
+# Extra trainings of the unchanged baseline used to measure run-to-run noise.
+# With the verified run this gives five baseline runs: enough for a noise
+# estimate whose uncertainty does not swamp it, at the cost of four trainings.
+DEFAULT_BASELINE_NOISE_REPLICATES = 4
+# Share of a phase's trial cap kept by a recipe that is moved from a promotion
+# optimizer to full-length trials.
+DEFAULT_FULL_HORIZON_TRIAL_FRACTION = 0.25
+# Screening results per generation that are trained again under the baseline
+# repeats' seeds before any of them may count as a lead.
+DEFAULT_LEAD_REPLICATION_LIMIT = 2
+# A recipe's first screening trial is the configuration its author stated, so
+# an experiment is measured as designed before its search range is explored.
+DEFAULT_SCREENING_STARTS_AT_DESIGNED_POINT = True
 
 
 class DiscoveryControllerError(RuntimeError):
@@ -249,11 +274,85 @@ class DiscoveryLoopConfig(StrictSchema):
     portfolio_selection: PortfolioSelectionOptions | None = field(
         default=None, metadata={"omit_empty_for_compatibility": True},
     )
+    # Extra trainings of the unchanged baseline under other seeds, to measure
+    # run-to-run noise. None selects DEFAULT_BASELINE_NOISE_REPLICATES when the
+    # baseline is verified by training; 0 disables the measurement.
+    baseline_noise_replicates: int | None = field(
+        default=None, metadata={"omit_empty_for_compatibility": True},
+    )
+    # Operator-declared run-to-run standard deviation of the primary metric,
+    # used only when no replicate measurement exists.
+    primary_metric_noise_standard_deviation: float | None = field(
+        default=None, metadata={"omit_empty_for_compatibility": True},
+    )
+    # Share of a phase's trial cap given to a recipe that must be judged at its
+    # full horizon when the phase would otherwise use a promotion optimizer.
+    # None selects DEFAULT_FULL_HORIZON_TRIAL_FRACTION.
+    full_horizon_trial_fraction: float | None = field(
+        default=None, metadata={"omit_empty_for_compatibility": True},
+    )
+    # Most screening results per generation that are trained again under the
+    # baseline repeats' seeds. None selects DEFAULT_LEAD_REPLICATION_LIMIT;
+    # 0 disables replication, and leads then rest on a stricter single-run rule.
+    lead_replication_limit: int | None = field(
+        default=None, metadata={"omit_empty_for_compatibility": True},
+    )
+    # Whether the first screening trial of a recipe is the configuration its
+    # author stated (where the sampler can start at a given point), with the
+    # later trials exploring. None selects
+    # DEFAULT_SCREENING_STARTS_AT_DESIGNED_POINT; False keeps the sampler's own
+    # first draw.
+    screening_starts_at_designed_point: bool | None = field(
+        default=None, metadata={"omit_empty_for_compatibility": True},
+    )
 
     def __post_init__(self) -> None:
         """Validate bounded loop, selection, and resource-accounting policy."""
+        if self.screening_starts_at_designed_point is not None and not isinstance(
+            self.screening_starts_at_designed_point, bool
+        ):
+            raise ValueError("screening_starts_at_designed_point must be boolean")
+        if self.screening_starts_at_designed_point is DEFAULT_SCREENING_STARTS_AT_DESIGNED_POINT:
+            # A default written out is the same configuration as one left out.
+            object.__setattr__(self, "screening_starts_at_designed_point", None)
         if not isinstance(self.full_hpo_seed_from_screening, bool):
             raise ValueError("full_hpo_seed_from_screening must be boolean")
+        if self.baseline_noise_replicates is not None and (
+            isinstance(self.baseline_noise_replicates, bool)
+            or not isinstance(self.baseline_noise_replicates, int)
+            or self.baseline_noise_replicates < 0
+        ):
+            raise ValueError("baseline_noise_replicates must be a non-negative integer")
+        if self.primary_metric_noise_standard_deviation is not None and (
+            isinstance(self.primary_metric_noise_standard_deviation, bool)
+            or not isinstance(self.primary_metric_noise_standard_deviation, (int, float))
+            or not math.isfinite(float(self.primary_metric_noise_standard_deviation))
+            or self.primary_metric_noise_standard_deviation <= 0
+        ):
+            raise ValueError(
+                "primary_metric_noise_standard_deviation must be finite and positive"
+            )
+        if self.lead_replication_limit is not None and (
+            isinstance(self.lead_replication_limit, bool)
+            or not isinstance(self.lead_replication_limit, int)
+            or self.lead_replication_limit < 0
+        ):
+            raise ValueError("lead_replication_limit must be a non-negative integer")
+        # A default written out is the same configuration as one left out, and
+        # must have the same identity.
+        for name, default in (
+            ("baseline_noise_replicates", DEFAULT_BASELINE_NOISE_REPLICATES),
+            ("full_horizon_trial_fraction", DEFAULT_FULL_HORIZON_TRIAL_FRACTION),
+            ("lead_replication_limit", DEFAULT_LEAD_REPLICATION_LIMIT),
+        ):
+            if getattr(self, name) == default and not isinstance(getattr(self, name), bool):
+                object.__setattr__(self, name, None)
+        if self.full_horizon_trial_fraction is not None and (
+            isinstance(self.full_horizon_trial_fraction, bool)
+            or not isinstance(self.full_horizon_trial_fraction, (int, float))
+            or not 0 < float(self.full_horizon_trial_fraction) <= 1
+        ):
+            raise ValueError("full_horizon_trial_fraction must lie in (0, 1]")
         if self.portfolio_selection is not None:
             if type(self.portfolio_selection) is not PortfolioSelectionOptions:
                 raise ValueError("portfolio_selection must be typed PortfolioSelectionOptions")
@@ -1505,6 +1604,8 @@ class DiscoveryController:
         )
         self.config = config
         self._screening_handoff_cache: dict[str, Mapping[str, Any] | None] = {}
+        self._baseline_resolved_config_json: str | None = None
+        self._baseline_resolved_config_lock = threading.Lock()
         self.store = store or DiscoveryStore(self.workspace_root / "discovery.sqlite3")
         self.recipe_execution_policy = recipe_execution.resolve_policy(
             self.store, problem.problem_id, recipe_execution_policy,
@@ -1581,6 +1682,15 @@ class DiscoveryController:
         self._verified_baseline_metrics: Mapping[str, float] = (
             problem.known_baseline.metrics if problem.known_baseline else MappingProxyType({})
         )
+        # Trajectory of the verified baseline run; empty until it is measured.
+        self._verified_baseline_curve: tuple[LearningCurvePoint, ...] = ()
+        # Further trainings of the unchanged baseline under other seeds:
+        # (seed, metrics, curve) per completed run, and why any are missing.
+        self._baseline_noise_runs: tuple[
+            tuple[int, Mapping[str, float], tuple[LearningCurvePoint, ...]], ...
+        ] = ()
+        self._baseline_noise_unavailable: str | None = None
+        self._baseline_noise_failures: tuple[str, ...] = ()
         self.owner = owner or f"{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
         self.state_root = self.workspace_root / "controller-state"
         ensure_directory_nofollow(self.state_root)
@@ -1603,6 +1713,7 @@ class DiscoveryController:
             "metric_and_loss_diagnostician", "model_and_architecture_researcher",
             "optimization_researcher", "task_specialist_researcher",
             "literature_and_evidence_researcher", "systems_and_deployment_researcher",
+            "exploratory_researcher",
             "scientific_critic", "implementation_planner", "experiment_result_analyst",
             "next_generation_synthesizer",
         )
@@ -1636,12 +1747,13 @@ class DiscoveryController:
         }
         coverage_warnings = [
             f"Configured next-generation category '{category.value}' has positive "
-            f"share {getattr(self.config.generation_allocation, category.value):g} "
+            f"share {self.config.generation_allocation.share(category):g} "
             "but no canonical slot within this finite campaign; more eligible "
             "generations eventually schedule it without increasing the per-wave cap."
             for category in GenerationCategory
             if self.config.max_generations > 1
-            and getattr(self.config.generation_allocation, category.value) > 0
+            and category is not GenerationCategory.FOLLOW_UP_UNEXPECTED_RESULTS
+            and self.config.generation_allocation.share(category) > 0
             and not any(row["nominal_counts"][category.value] for row in generation_schedule.values())
         ]
         if self.config.max_generations == 1:
@@ -1876,7 +1988,9 @@ class DiscoveryController:
         retain the legacy allowance because their dispatch is not known here.
         """
         if type(self.research_engine) is not ResearchEngine:
-            legacy = 11 if generation_number == 0 else 7
+            # First wave: nine investigators, critic and planner, with one
+            # spare. Later waves: analyst, five categories, critic and planner.
+            legacy = 12 if generation_number == 0 else 8
             if isinstance(self.research_engine, ResearchEngine):
                 # A subclass may inherit the new bounded expansion while its
                 # base schedule remains unknown. Retain the legacy conservative
@@ -2013,6 +2127,10 @@ class DiscoveryController:
             "micro_hpo": (
                 ordinary_candidates * self.config.micro_hpo_trials
                 + int(self.config.verify_baseline)
+                + self._planned_baseline_noise_replicates()[0]
+                # Each replicated screening result is trained once per baseline repeat.
+                + self.config.max_generations * self._lead_replication_limit()
+                * self._planned_baseline_noise_replicates()[0]
             ),
             "composition": composition_candidates * self.config.micro_hpo_trials,
             "full_hpo": (
@@ -2271,6 +2389,26 @@ class DiscoveryController:
                 return True
         return False
 
+    @staticmethod
+    def _has_unpursued_unexpected_result(
+        packet: ResearchEvidencePacket,
+        proposals: Sequence[ResearchProposal],
+    ) -> bool:
+        """Return whether the packet's own generation produced a lead.
+
+        A frontier that stopped moving is a reason to stop only when the last
+        generation left nothing worth one more look. A lead (an improvement
+        that was not predicted and that exceeds the baseline beyond measured
+        noise) has had no chance to be followed up in the generation that
+        produced it, so the plateau verdict waits for exactly one more
+        generation. Older leads never hold it, whether or not anything pursued
+        them, and the generation and budget limits still bound the campaign.
+        The decision depends only on the persisted packet, so a replay decides
+        exactly as the first execution did.
+        """
+        del proposals
+        return bool(open_leads(packet.expectation_ledger, packet.generation_number))
+
     def _execute_under_run_lease(self, *, resume: bool) -> DiscoveryRunSummary:
         """Run the workflow after exclusive run ownership has been established."""
         self._reconcile_orphaned_local_allocations(resume=resume)
@@ -2292,10 +2430,15 @@ class DiscoveryController:
                     stage="baseline_verification", exact_failure=str(exc)
                 )
             self._verified_baseline_metrics = baseline_outcome.metrics
+            self._verified_baseline_curve = tuple(
+                LearningCurvePoint.from_dict(point) for point in baseline_outcome.learning_curve
+            )
+            self._measure_baseline_noise()
             for baseline_record in (
                 self._verified_baseline_evidence(baseline_outcome),
                 self._verified_baseline_resource_scope_evidence(baseline_outcome),
                 self._verified_baseline_phase_resource_evidence(baseline_outcome),
+                *self._baseline_noise_evidence(),
             ):
                 if all(item.record_id != baseline_record.record_id for item in self.evidence):
                     self.evidence = (*self.evidence, baseline_record)
@@ -2384,7 +2527,9 @@ class DiscoveryController:
                     # a distinct bounded follow-up.  Preserve that negative
                     # evidence without accepting or directly retrying it;
                     # absence of measurements is not proof of exhaustion.
-                if self._plateaued(best_history):
+                if self._plateaued(best_history) and not self._has_unpursued_unexpected_result(
+                    persisted_packet, proposals
+                ):
                     termination = TerminationReason.PLATEAU
                     break
                 continue
@@ -2563,6 +2708,14 @@ class DiscoveryController:
                     exact_failure=str(exc), generations_completed=generations_completed,
                     bundles=bundles,
                 )
+            try:
+                self._replicate_lead_candidates(generation_number, bundles, results_by_recipe)
+            except BudgetExceededError as exc:
+                return self._budget_exhausted_summary(
+                    stage=f"lead_replication/generation-{generation_number}",
+                    exact_failure=str(exc), generations_completed=generations_completed,
+                    bundles=bundles,
+                )
             packet, decision = self._make_evidence_packet(
                 generation_number, generation, bundles, results_by_recipe
             )
@@ -2600,7 +2753,9 @@ class DiscoveryController:
                 # failures through the already persisted evidence packet.
                 # Normal generation, budget, and distinctness limits still
                 # bound repair attempts; no failed recipe is retried here.
-            if self._plateaued(best_history):
+            if self._plateaued(best_history) and not self._has_unpursued_unexpected_result(
+                packet, proposals
+            ):
                 termination = TerminationReason.PLATEAU
                 break
 
@@ -2920,6 +3075,8 @@ class DiscoveryController:
         self._validate_existing_baseline_attestation()
         path = self.state_root / "baseline.json"
         bundle = self._baseline_bundle()
+        with self._baseline_resolved_config_lock:
+            self._baseline_resolved_config_json = canonical_json(bundle.resolved_base_config)
         gate_report = self._gate_bundle(
             None, self._baseline_plan(), bundle, trusted_gate_evidence=(),
         )
@@ -4947,6 +5104,12 @@ class DiscoveryController:
                 "one trusted micro-HPO attempt exceeds the configured per-recipe "
                 "compute-hour cap"
             )
+        initial_trial_limit = self._full_horizon_trial_limit(
+            bundle,
+            self._inner_optimizer_context(bundle, maximum_trials=initial_trial_limit),
+            self.config.inner_optimizer,
+            initial_trial_limit,
+        )
         lease = self._acquire_stage(
             "micro_hpo", bundle.recipe_id,
             {
@@ -5094,6 +5257,7 @@ class DiscoveryController:
                 ),
                 trial_selector=self._select_hpo_trial,
                 trusted_compute_hours_per_trial=compute_hours_per_trial,
+                start_at_designed_point=self._screening_starts_at_designed_point(bundle),
             )
             actual = self._hpo_actual(
                 result, estimate, parent_allocation_id=allocation_id
@@ -5401,11 +5565,36 @@ class DiscoveryController:
             BudgetState.COMPLETED if completed else BudgetState.FAILED,
         )
 
+    def _screening_starts_at_designed_point(self, bundle: RecipeBundle) -> bool:
+        """Whether screening measures this recipe as configured before it explores.
+
+        Not when the recipe, as configured, is the baseline that was already
+        measured: a recipe that changes no source, uses only publicly
+        searchable fields and leaves each at its baseline value has nothing
+        new to measure at its stated point. The comparison is with the
+        baseline's own compiled configuration, the form a recipe's has.
+        """
+        chosen = self.config.screening_starts_at_designed_point
+        if not (DEFAULT_SCREENING_STARTS_AT_DESIGNED_POINT if chosen is None else chosen):
+            return False
+        if int(bundle.maturity_level) != int(MaturityLevel.DECLARED_PARAMETER) or bundle.parent_recipe_ids:
+            return True
+        with self._baseline_resolved_config_lock:
+            # Recipes of a wave screen side by side; the baseline is compiled once.
+            if self._baseline_resolved_config_json is None:
+                self._baseline_resolved_config_json = canonical_json(
+                    self._baseline_bundle().resolved_base_config
+                )
+            baseline = self._baseline_resolved_config_json
+        return canonical_json(bundle.resolved_base_config) != baseline
+
     def _screening_handoff(self, bundle: RecipeBundle) -> Mapping[str, Any] | None:
         """Authenticate a faithful exploration initializer, without importing a metric."""
         if not self.config.full_hpo_seed_from_screening:
             return None
-        algorithms = self.config.optimizer_race or (
+        algorithms = self._full_horizon_algorithms(
+            bundle, self._full_hpo_optimizer_context(bundle), self.config.optimizer_race,
+        ) if self.config.optimizer_race else (
             self._selected_inner_optimizer(
                 bundle, self._full_hpo_optimizer_context(bundle), self.config.inner_optimizer,
             ),
@@ -5485,7 +5674,14 @@ class DiscoveryController:
         return next((target for target in policy.repair.targets if target.recipe_id == bundle.recipe_id), None)
 
     def _full_hpo_trial_limit(self, bundle):
-        return 1 if self._full_hpo_repair_target(bundle) is not None else self.config.full_hpo_trials
+        if self._full_hpo_repair_target(bundle) is not None:
+            return 1
+        return self._full_horizon_trial_limit(
+            bundle,
+            self._inner_optimizer_context(bundle, maximum_trials=self.config.full_hpo_trials),
+            self.config.optimizer_race or self.config.inner_optimizer,
+            self.config.full_hpo_trials,
+        )
 
     def _full_hpo_identity(self, identity):
         """An explicit successor cannot overwrite an earlier completed stage/artifact."""
@@ -5532,10 +5728,10 @@ class DiscoveryController:
         if repair is not None:
             algorithms = (repair.algorithm,)
         elif self.config.optimizer_race:
-            algorithms = tuple(dict.fromkeys(
+            algorithms = self._full_horizon_algorithms(bundle, optimizer_context, tuple(dict.fromkeys(
                 self.bridge.selector.validate_explicit(item)
                 for item in self.config.optimizer_race
-            ))
+            )))
         else:
             algorithms = (self._selected_inner_optimizer(
                 bundle, optimizer_context, self.config.inner_optimizer
@@ -5829,12 +6025,108 @@ class DiscoveryController:
                 lease.fail(f"{type(exc).__name__}: {exc}")
             raise
 
+    def _requires_full_horizon(self, bundle: RecipeBundle) -> bool:
+        """Return whether the recipe must be judged only at its full horizon.
+
+        An optimizer that ranks trials at a shortened horizon assumes that an
+        early ranking predicts the final one. That assumption is known to fail
+        for a recipe whose proposal registered a temporary loss before
+        recovery, and it is untested for any recipe run to explore a mechanism
+        or to challenge an assumption: nobody knows the shape of its
+        trajectory, which is part of what the experiment measures. Both are
+        therefore searched with full-length trials only. A recipe that
+        addresses an observed failure and predicts no temporary loss keeps the
+        configured optimizer.
+        """
+        # A recipe that searches the trainer's own fidelity parameter can only
+        # be run by a promotion optimizer; it keeps the configured one.
+        fidelity = getattr(getattr(self, "trial_evaluator", None), "fidelity_parameter", None)
+        if fidelity is not None and any(
+            parameter.name == fidelity for parameter in bundle.recipe_search_space
+        ):
+            return False
+        # A refinement or composition inherits the need from its parents: the
+        # mechanism whose trajectory is unknown is still inside it.
+        pending, seen = [bundle.recipe_id], set()
+        while pending and len(seen) < 64:
+            recipe_id = pending.pop()
+            if recipe_id in seen:
+                continue
+            seen.add(recipe_id)
+            proposal = self.store.get_recipe_proposal(self.problem.problem_id, recipe_id)
+            if proposal is None:
+                continue
+            if (effective_research_intent(proposal.research_intent).is_exploratory
+                    or proposal.predicted_effect is not None
+                    and proposal.predicted_effect.transient_degradation_expected):
+                return True
+            pending.extend(proposal.parent_recipe_ids)
+        return False
+
+    def _full_horizon_trial_limit(
+        self,
+        bundle: RecipeBundle,
+        context: InnerOptimizerContext,
+        configured: str | Sequence[str],
+        trials: int,
+    ) -> int:
+        """Bound the cost of judging a recipe at its full horizon.
+
+        A promotion optimizer spends most of its executions on shortened runs,
+        so giving the same number of full-length runs would multiply the cost
+        of the recipe. When the phase would have used a promotion optimizer
+        and this recipe is moved to full-length trials, it receives a fraction
+        of the phase's trial cap instead (never fewer than three trials, never
+        more than the cap). Phases that already use full-length trials are
+        unaffected.
+        """
+        if not self._requires_full_horizon(bundle):
+            return trials
+        selector = self.bridge.selector
+        names = (configured,) if isinstance(configured, str) else tuple(configured)
+        unforced = [
+            selector.select(bundle.recipe_search_space, context) if name == "auto"
+            else selector.validate_explicit(name)
+            for name in names
+        ]
+        if any(name not in selector.PROMOTION_ALGORITHMS for name in unforced):
+            # The phase, or one optimizer of its race, already runs full-length
+            # trials; this recipe simply uses that one at its normal cap.
+            return trials
+        fraction = (
+            DEFAULT_FULL_HORIZON_TRIAL_FRACTION
+            if self.config.full_horizon_trial_fraction is None
+            else float(self.config.full_horizon_trial_fraction)
+        )
+        return min(trials, max(3, math.ceil(fraction * trials)))
+
+    def _full_horizon_algorithms(
+        self, bundle: RecipeBundle, context: InnerOptimizerContext, algorithms: Sequence[str],
+    ) -> tuple[str, ...]:
+        """Remove shortened-horizon optimizers for a recipe that needs the full one."""
+        if not self._requires_full_horizon(bundle):
+            return tuple(algorithms)
+        kept = tuple(
+            item for item in algorithms
+            if item not in self.bridge.selector.PROMOTION_ALGORITHMS
+        )
+        return kept or (self.bridge.selector.select(
+            bundle.recipe_search_space, replace(context, meaningful_fidelity=False)
+        ),)
+
     def _selected_inner_optimizer(
         self,
         bundle: RecipeBundle,
         context: InnerOptimizerContext,
         configured: str,
     ) -> str:
+        if self._requires_full_horizon(bundle):
+            # Applies to an explicit operator choice too: the alternative is to
+            # discard the recipe on the interim loss it predicted.
+            context = replace(context, meaningful_fidelity=False)
+            if (configured != "auto" and self.bridge.selector.validate_explicit(configured)
+                    in self.bridge.selector.PROMOTION_ALGORITHMS):
+                configured = "auto"
         if configured == "auto":
             return self.bridge.selector.select(bundle.recipe_search_space, context)
         return self.bridge.selector.validate_explicit(configured)
@@ -6197,6 +6489,7 @@ class DiscoveryController:
                 trusted_compute_hours_per_trial=(
                     trusted_compute_hours_per_trial
                 ),
+                start_at_designed_point=self._screening_starts_at_designed_point(bundle),
             )
         except _UnexpectedCachedHPOExecution as exc:
             raise DiscoveryControllerError(
@@ -6602,8 +6895,16 @@ class DiscoveryController:
                 for requirement in record.hypothesis.unresolved_requirements
             )]
         ))
+        expectation_ledger = self._expectation_ledger(
+            cumulative_bundles, faithful_best,
+            trial_counts={
+                recipe_id: len(self._faithful_successful_results(results))
+                for recipe_id, results in cumulative_results_by_recipe.items()
+            },
+        )
         packet = ResearchEvidencePacket(
             generation_number=generation_number,
+            expectation_ledger=expectation_ledger,
             proposal_ids=tuple(proposal_statuses),
             proposal_statuses=proposal_statuses,
             implementation_statuses=implementation_statuses,
@@ -6639,6 +6940,565 @@ class DiscoveryController:
             )),
         )
         return packet, decision
+
+    def _planned_baseline_noise_replicates(self) -> tuple[int, str | None]:
+        """Return how many extra baseline trainings will be run, or why none.
+
+        The measurement needs a baseline that is verified by training (not an
+        evaluated checkpoint), an evaluator that can be bound to another seed,
+        and controller-managed execution.
+        """
+        requested = (
+            DEFAULT_BASELINE_NOISE_REPLICATES
+            if self.config.baseline_noise_replicates is None
+            else self.config.baseline_noise_replicates
+        )
+        if requested == 0:
+            return 0, "baseline_noise_replicates is 0"
+        if not self.config.verify_baseline or self.baseline_evaluator is None:
+            return 0, "the baseline is not verified by training in this campaign"
+        if self.problem.known_baseline is not None and self.problem.known_baseline.checkpoint:
+            return 0, "the baseline is an evaluated checkpoint; nothing is retrained"
+        if not callable(getattr(self.baseline_evaluator, "with_seed", None)) or not callable(
+            getattr(self.baseline_evaluator, "evaluate_for_phase", None)
+        ):
+            return 0, "the baseline evaluator cannot be bound to another seed"
+        template = self.adapter.spec.train_command
+        if not any("{seed}" in value for value in (
+            *template.argv, template.cwd, *template.environment.values(),
+        )):
+            return 0, (
+                "the training command does not take {seed}, so repeated trainings would be "
+                "the same run; declare primary_metric_noise_standard_deviation instead"
+            )
+        if self.scheduler_managed_execution:
+            return 0, (
+                "repeated baseline trainings are not run under scheduler-managed execution; "
+                "declare primary_metric_noise_standard_deviation instead"
+            )
+        return requested, None
+
+    def _measure_baseline_noise(self) -> None:
+        """Train the unchanged baseline again under other seeds.
+
+        Each run is an ordinary accounted baseline training under its own
+        stage lease and budget allocation, published as an immutable artifact
+        so a resumed or replayed campaign reads the same numbers. A failed or
+        unaffordable replicate is not fatal: the campaign continues with fewer
+        runs, and with fewer than two baseline runs in total the noise is
+        simply unmeasured and no result is treated as a lead.
+        """
+        planned, reason = self._planned_baseline_noise_replicates()
+        self._baseline_noise_unavailable = reason
+        if planned == 0:
+            return
+        bundle = self._baseline_bundle()
+        primary = self.problem.primary_metric.name
+        completed: list[tuple[int, Mapping[str, float], tuple[LearningCurvePoint, ...]]] = []
+        failures: list[str] = []
+        refused = False
+        missing = [
+            (index, self._baseline_seed() + index) for index in range(1, planned + 1)
+            if self.store.get_artifact(
+                self.problem.problem_id, "baseline_noise", f"seed-{self._baseline_seed() + index}"
+            ) is None
+        ]
+        if self._recipe_workers() > 1 and len(missing) > 1:
+            # Where recipes may train side by side, so may the repeats: each is
+            # its own stage, allocation and output, and its record is published
+            # once whatever the others do. With hour-long trainings a serial
+            # loop would delay the first research request by that many hours.
+            def repeat(item: tuple[int, int]) -> Mapping[str, Any]:
+                return self._run_baseline_noise_replicate(bundle, item[0], item[1], f"seed-{item[1]}")
+
+            for _item, _outcome, error in recipe_execution.ordered_wave(
+                missing, repeat, workers=self._recipe_workers(),
+            ):
+                if error is not None:
+                    raise error
+        for index in range(1, planned + 1):
+            seed = self._baseline_seed() + index
+            scope = f"seed-{seed}"
+            stored = self.store.get_artifact(self.problem.problem_id, "baseline_noise", scope)
+            if stored is None:
+                # Once the budget refused one repeat, the rest are recorded as
+                # refused too, so a later resume never trains what this
+                # execution did not: the evidence the roles saw stays as it was.
+                stored = self._run_baseline_noise_replicate(bundle, index, seed, scope, skip=refused)
+            if stored.get("status") != "success" or primary not in stored.get("metrics", {}):
+                code = stored.get("failure_code") or "no_primary_metric"
+                failures.append(f"seed {seed}: {code}")
+                refused = refused or code == "budget_refused"
+                continue
+            completed.append((
+                seed,
+                MappingProxyType({key: float(value) for key, value in stored["metrics"].items()}),
+                tuple(LearningCurvePoint.from_dict(point) for point in stored["learning_curve"]),
+            ))
+        self._baseline_noise_runs = tuple(completed)
+        self._baseline_noise_failures = tuple(failures)
+        if not completed:
+            self._baseline_noise_unavailable = (
+                "no repeated baseline training completed: " + "; ".join(failures)
+            )
+
+    def _baseline_seed(self) -> int:
+        """Return the seed the verified baseline was actually trained under."""
+        seed = getattr(self.baseline_evaluator, "seed", None)
+        if isinstance(seed, int) and not isinstance(seed, bool) and seed >= 0:
+            return seed
+        return self.config.deterministic_seed
+
+    def _run_baseline_noise_replicate(
+        self, bundle: RecipeBundle, index: int, seed: int, scope: str, *, skip: bool = False,
+    ) -> Mapping[str, Any]:
+        """Run and publish one repeated baseline training; never raises for trainer failures.
+
+        Every outcome, including a budget refusal, is published once as the
+        repeat's immutable record. Failures are recorded as a controller-owned
+        code only: trainer text never enters a record that research roles read.
+        """
+        identity = {
+            "bundle_hash": bundle.content_hash,
+            "problem": self.problem.canonical_fingerprint,
+            "seed": seed,
+        }
+
+        def unsuccessful(code: str) -> dict[str, Any]:
+            return {
+                "seed": seed, "status": "failed", "failure_code": code,
+                "metrics": {}, "learning_curve": [], "input_identity": identity,
+            }
+
+        lease = self._acquire_stage("baseline_noise", scope, identity)
+        if lease.completed_before_claim:
+            return unsuccessful("stored_result_missing")
+
+        def publish(payload: dict[str, Any]) -> dict[str, Any]:
+            try:
+                self.store.put_artifact(self.problem.problem_id, "baseline_noise", scope, payload)
+                lease.complete(canonical_hash(payload))
+            except Exception as exc:
+                lease.fail(f"{type(exc).__name__}")
+                raise
+            return payload
+
+        if skip:
+            return publish(unsuccessful("budget_refused"))
+        evaluator = self.baseline_evaluator.with_seed(seed)
+        allocation_id = self._next_allocation_id(f"baseline-noise-{scope}")
+        payload: dict[str, Any]
+        try:
+            estimate = self._estimate(
+                "micro_hpo", profile=bundle.resource_profile, execution_evaluator=evaluator,
+            )
+            self._begin_allocation(
+                allocation_id, "micro_hpo/baseline_noise", estimate,
+                job_count=self._physical_command_count("baseline_verification"),
+            )
+        except BudgetExceededError:
+            return publish(unsuccessful("budget_refused"))
+        try:
+            outcome = attest_trial_outcome_checkpoints(evaluator.evaluate_for_phase(
+                bundle, bundle.resolved_base_config, index, True,
+                phase="baseline_verification", logical_attempt_id=allocation_id,
+            ))
+            actual = self._actual_from_profile(
+                outcome.resource_usage, estimate, resource_provenance=outcome.resource_provenance,
+            )
+            self._finish_allocation(
+                allocation_id, actual,
+                BudgetState.COMPLETED if outcome.status == "success" else BudgetState.FAILED,
+            )
+            payload = (
+                {
+                    "seed": seed, "status": "success",
+                    "metrics": dict(outcome.metrics),
+                    "learning_curve": [dict(point) for point in outcome.learning_curve],
+                    "input_identity": identity,
+                }
+                if outcome.status == "success" else unsuccessful("training_failed")
+            )
+        except (RetryableTrialError, ExecutionControlPlaneError):
+            self._fail_allocation_if_started(allocation_id, estimate)
+            lease.fail("control plane interruption during a repeated baseline training")
+            raise
+        except BudgetExceededError:
+            self._fail_allocation_if_started(allocation_id, estimate)
+            return publish(unsuccessful("budget_refused"))
+        except Exception:  # A trainer or evaluator failure costs one replicate only.
+            self._fail_allocation_if_started(allocation_id, estimate)
+            payload = unsuccessful("training_failed")
+        return publish(payload)
+        return payload
+
+    def _baseline_reference(self) -> BaselineReference:
+        """Summarize every training of the unchanged baseline for comparisons."""
+        metric = self.problem.primary_metric
+        runs = [(self._verified_baseline_metrics, self._verified_baseline_curve)]
+        runs.extend((metrics, curve) for _, metrics, curve in self._baseline_noise_runs)
+        seeds = [self._baseline_seed(), *(seed for seed, _, _ in self._baseline_noise_runs)]
+        if len(runs) > 1:
+            source = f"mean of {len(runs)} baseline trainings under seeds {seeds}"
+        elif self.config.verify_baseline:
+            source = "single baseline training verified in this campaign"
+        else:
+            source = "operator-declared baseline, not trained in this campaign"
+        return baseline_reference(
+            metric.name, metric.direction, runs,
+            declared_noise_standard_deviation=self.config.primary_metric_noise_standard_deviation,
+            source=source,
+            # Only a baseline trained in this campaign has a seed to pair with.
+            seeds=seeds if self.config.verify_baseline else None,
+        )
+
+    def _baseline_noise_evidence(self) -> tuple[EvidenceRecord, ...]:
+        """Tell the research roles how much repeated baseline runs differ."""
+        metric = self.problem.primary_metric
+        reference = self._baseline_reference()
+        if reference.value is None:
+            return ()
+        finding: dict[str, Any] = {
+            "metric": metric.name,
+            "direction": metric.direction.value,
+            "baseline_reference_value": reference.value,
+            "baseline_runs": reference.runs,
+            "baseline_source": reference.source,
+            "run_to_run_standard_deviation": reference.noise_standard_deviation,
+            "noise_is_measured": reference.noise_is_measured,
+            "smallest_difference_distinguishable_from_noise": reference.margin(),
+            "basis": reference.basis(),
+        }
+        if self._baseline_noise_runs:
+            finding["values_by_seed"] = {
+                str(self._baseline_seed()): self._verified_baseline_metrics.get(metric.name),
+                **{str(seed): metrics.get(metric.name) for seed, metrics, _ in self._baseline_noise_runs},
+            }
+        if self._baseline_noise_unavailable:
+            finding["not_measured_because"] = self._baseline_noise_unavailable
+        if self._baseline_noise_failures:
+            finding["repeated_trainings_that_failed"] = list(self._baseline_noise_failures)
+        split_purposes = tuple(dict.fromkeys(
+            self.problem.dataset.split(name).purpose
+            for name in self.problem.validation_policy.exploration_split_names
+        ))
+        return (EvidenceRecord(
+            record_id=f"baseline-noise:{self.problem.problem_id}",
+            kind=EvidenceKind.BASELINE_RESULT,
+            title="Run-to-run variation of the unchanged baseline",
+            location=f"discovery://{self.problem.problem_id}/baseline-noise",
+            structured_finding=finding,
+            relevance=(
+                "How much the primary metric differs between repeated trainings of the unchanged "
+                "baseline. A predicted or measured change smaller than this cannot be told from "
+                "noise in a single screening run."
+            ),
+            revision_or_commit=self.adapter.source_revision,
+            reuse_information="Runtime measurement; no external source code reused.",
+            split_purposes=split_purposes,
+        ),)
+
+    def _expectation_ledger(
+        self,
+        bundles: Mapping[str, RecipeBundle],
+        representatives: Mapping[str, ExperimentResult],
+        *,
+        trial_counts: Mapping[str, int],
+        use_replications: bool = True,
+    ) -> tuple[ExpectationRecord, ...]:
+        """Compare each screened recipe with the prediction its proposal registered.
+
+        The comparison uses the mean of every baseline training this campaign
+        ran and the run-to-run noise measured across them (or declared by the
+        operator). Nothing here selects, rejects or re-scores a recipe.
+        """
+        metric = self.problem.primary_metric
+        proposals_by_recipe: dict[str, ResearchProposal] = {}
+        for recipe_id in bundles:
+            proposal = self.store.get_recipe_proposal(self.problem.problem_id, recipe_id)
+            if proposal is not None:
+                proposals_by_recipe[recipe_id] = proposal
+        # A campaign whose proposals predate typed predictions has nothing to
+        # compare; its packets stay exactly as they were.
+        if not any(item.predicted_effect is not None for item in proposals_by_recipe.values()):
+            return ()
+        stored = (
+            {recipe_id: self._stored_lead_replication(recipe_id) for recipe_id in proposals_by_recipe}
+            if use_replications else {}
+        )
+        return build_expectation_ledger(
+            metric=metric.name,
+            direction=metric.direction,
+            reference=self._baseline_reference(),
+            proposals_by_recipe=proposals_by_recipe,
+            representatives=representatives,
+            trial_counts=trial_counts,
+            replications={
+                recipe_id: values for recipe_id, (values, _) in stored.items() if values
+            },
+            replication_attempts={
+                recipe_id: planned for recipe_id, (_, planned) in stored.items() if planned
+            },
+        )
+
+    def _lead_replication_limit(self) -> int:
+        """Return how many screening results per generation may be trained again."""
+        if self._planned_baseline_noise_replicates()[0] < MINIMUM_REPLICATION_PAIRS:
+            # Too few baseline repeats to pair with; nothing is planned or run.
+            return 0
+        if not callable(getattr(self.trial_evaluator, "with_seed", None)) or not callable(
+            getattr(self.trial_evaluator, "evaluate_for_phase", None)
+        ):
+            return 0
+        return (
+            DEFAULT_LEAD_REPLICATION_LIMIT if self.config.lead_replication_limit is None
+            else self.config.lead_replication_limit
+        )
+
+    @staticmethod
+    def _lead_replication_scope(recipe_id: str, seed: int) -> str:
+        return f"{recipe_id}-seed-{seed}"
+
+    def _lead_replication_plan(self, generation_number: int) -> Mapping[str, Any] | None:
+        return self.store.get_artifact(
+            self.problem.problem_id, "lead_replication_plan", f"generation-{generation_number}",
+        )
+
+    def _stored_lead_replication(self, recipe_id: str) -> tuple[dict[int, float], int]:
+        """Read the fresh runs of one recipe's replicated configuration.
+
+        Returns the usable values by seed and the number of planned runs. The
+        values count only when every planned run has a stored record, so a
+        campaign interrupted in the middle of a replication never judges a
+        result on part of it; it finishes the plan on resume.
+        """
+        proposal = self.store.get_recipe_proposal(self.problem.problem_id, recipe_id)
+        plan = None if proposal is None else self._lead_replication_plan(proposal.generation_number)
+        entry = next(
+            (item for item in (plan or {}).get("candidates", ()) if item["recipe_id"] == recipe_id),
+            None,
+        )
+        if entry is None:
+            return {}, 0
+        metric = self.problem.primary_metric.name
+        values: dict[int, float] = {}
+        for seed in entry["seeds"]:
+            stored = self.store.get_artifact(
+                self.problem.problem_id, "lead_replication",
+                self._lead_replication_scope(recipe_id, seed),
+            )
+            if stored is None:
+                return {}, len(entry["seeds"])
+            if (stored.get("status") == "success"
+                    and stored.get("configuration_hash") == entry["configuration_hash"]
+                    and metric in stored.get("metrics", {})):
+                values[int(seed)] = float(stored["metrics"][metric])
+        return values, len(entry["seeds"])
+
+    def _representative_configuration(
+        self, bundle: RecipeBundle, representative: ExperimentResult,
+    ) -> Mapping[str, Any] | None:
+        """Return the exact configuration of the screening run that represents a recipe."""
+        raw = self.store.get_artifact(self.problem.problem_id, "micro_hpo", bundle.recipe_id)
+        if raw is None or "algorithm" not in raw:
+            return None
+        result = self._load_authenticated_engine_result(
+            bundle, run_kind="micro_hpo", algorithm=raw["algorithm"],
+            expected_output_hash=canonical_hash(raw),
+        )
+        if result is None:
+            return None
+        metric = self.problem.primary_metric.name
+        for trial in result.trials:
+            identity = (
+                f"micro_hpo-{bundle.recipe_id}-{result.algorithm}-"
+                f"{trial.get('execution_id') or ('rec-' + str(int(trial['rec_id'])).zfill(6))}"
+            )
+            if (identity == representative.experiment_id and trial.get("status") == "success"
+                    and trial.get("metrics", {}).get(metric) == representative.metrics.get(metric)
+                    and isinstance(trial.get("configuration"), Mapping)):
+                return trial["configuration"]
+        return None
+
+    def _replicate_lead_candidates(
+        self,
+        generation_number: int,
+        bundles: Mapping[str, RecipeBundle],
+        results_by_recipe: Mapping[str, Sequence[ExperimentResult]],
+    ) -> None:
+        """Train the most promising unexpected results of this generation again.
+
+        A screening result is the best of several tuned runs under one seed.
+        Before it may reserve follow-up experiments, the configuration that
+        produced it is trained under every seed of the baseline repeats, and
+        the ledger then judges the paired differences.
+
+        What is replicated is decided once per generation, from the screening
+        results alone, and stored before the first training. A resumed
+        campaign follows that stored plan: it never chooses again, never
+        replicates more than the plan, and judges a result only when its whole
+        plan has run. Each run is an ordinary accounted training stored once,
+        and a failed or unaffordable run is recorded as such. The last
+        generation is not replicated, because nothing could follow it up.
+        """
+        limit = self._lead_replication_limit()
+        if limit == 0 or generation_number >= self.config.max_generations - 1:
+            return
+        screening_seed = getattr(self.trial_evaluator, "seed", None)
+        seeds = [seed for seed, _, _ in self._baseline_noise_runs if seed != screening_seed]
+        if len(seeds) < MINIMUM_REPLICATION_PAIRS:
+            return
+        plan = self._lead_replication_plan(generation_number)
+        if plan is None:
+            representatives: dict[str, ExperimentResult] = {}
+            for recipe_id, results in results_by_recipe.items():
+                if recipe_id in bundles:
+                    best = self._policy_best_result(results)
+                    if best is not None:
+                        representatives[recipe_id] = best
+            ledger = self._expectation_ledger(
+                bundles, representatives,
+                trial_counts={
+                    recipe_id: len(self._faithful_successful_results(results))
+                    for recipe_id, results in results_by_recipe.items()
+                },
+                use_replications=False,
+            )
+            candidates = []
+            for record in replication_candidates(ledger, generation_number, limit):
+                try:
+                    configuration = self._representative_configuration(
+                        bundles[record.recipe_id], representatives[record.recipe_id])
+                except DiscoveryControllerError:
+                    configuration = None
+                if configuration is not None:
+                    candidates.append({
+                        "recipe_id": record.recipe_id,
+                        "representative_experiment_id": representatives[record.recipe_id].experiment_id,
+                        "configuration_hash": canonical_hash(configuration),
+                        "configuration": configuration,
+                        "seeds": list(seeds),
+                    })
+            plan = {"generation_number": generation_number, "candidates": candidates}
+            self.store.put_artifact(
+                self.problem.problem_id, "lead_replication_plan",
+                f"generation-{generation_number}", plan,
+            )
+        pending = []
+        for index, entry in enumerate(plan["candidates"]):
+            bundle = bundles.get(entry["recipe_id"])
+            if bundle is None:
+                continue
+            for offset, seed in enumerate(entry["seeds"]):
+                scope = self._lead_replication_scope(entry["recipe_id"], seed)
+                if self.store.get_artifact(self.problem.problem_id, "lead_replication", scope) is None:
+                    pending.append((
+                        bundle, entry, int(seed), scope,
+                        900_000 + generation_number * 1_000 + index * 20 + offset,
+                    ))
+        if self._recipe_workers() > 1 and len(pending) > 1:
+            # Each run is its own stage, allocation and output; a refusal by
+            # the budget is recorded for that run alone.
+            def replicate(job: tuple[Any, ...]) -> bool:
+                return self._run_lead_replication(job[0], job[1], job[2], job[3], rec_id=job[4])
+
+            for _job, _refused, error in recipe_execution.ordered_wave(
+                pending, replicate, workers=self._recipe_workers(),
+            ):
+                if error is not None:
+                    raise error
+            return
+        refused = False
+        for bundle, entry, seed, scope, rec_id in pending:
+            refused = self._run_lead_replication(
+                bundle, entry, seed, scope, rec_id=rec_id, skip=refused,
+            ) or refused
+
+    def _run_lead_replication(
+        self,
+        bundle: RecipeBundle,
+        entry: Mapping[str, Any],
+        seed: int,
+        scope: str,
+        *,
+        rec_id: int,
+        skip: bool = False,
+    ) -> bool:
+        """Run and publish one fresh training of a planned configuration.
+
+        Returns True when the budget refused it; the remaining runs of the
+        plan are then recorded as refused without training. Every outcome is
+        published once, as a controller-owned status with no trainer text.
+        """
+        identity = {
+            "bundle_hash": bundle.content_hash,
+            "representative_experiment_id": entry["representative_experiment_id"],
+            "configuration_hash": entry["configuration_hash"],
+            "seed": seed,
+        }
+        lease = self._acquire_stage("lead_replication", scope, identity)
+        if lease.completed_before_claim:
+            return False
+
+        def publish(status: str, metrics: Mapping[str, float]) -> None:
+            payload = {**identity, "status": status, "metrics": dict(metrics)}
+            try:
+                self.store.put_artifact(self.problem.problem_id, "lead_replication", scope, payload)
+                lease.complete(canonical_hash(payload))
+            except Exception as exc:
+                lease.fail(f"{type(exc).__name__}")
+                raise
+
+        if skip:
+            publish("budget_refused", {})
+            return True
+        evaluator = self.trial_evaluator.with_seed(seed)
+        allocation_id = self._next_allocation_id(f"lead-replication-{scope}")
+        budget_phase = (
+            "composition"
+            if bundle.implementation_kind == ImplementationKind.COMPOSITION_OF_RECIPES
+            else "micro_hpo"
+        )
+        try:
+            estimate = self._estimate(
+                budget_phase, profile=bundle.resource_profile, execution_evaluator=evaluator,
+            )
+            self._begin_allocation(
+                allocation_id, f"{budget_phase}/lead_replication", estimate,
+                job_count=self._physical_command_count("micro_hpo"),
+            )
+        except BudgetExceededError:
+            publish("budget_refused", {})
+            return True
+        try:
+            outcome = attest_trial_outcome_checkpoints(evaluator.evaluate_for_phase(
+                bundle, entry["configuration"], rec_id, True,
+                phase="micro_hpo", logical_attempt_id=allocation_id,
+            ))
+            actual = self._actual_from_profile(
+                outcome.resource_usage, estimate, resource_provenance=outcome.resource_provenance,
+            )
+            self._finish_allocation(
+                allocation_id, actual,
+                BudgetState.COMPLETED if outcome.status == "success" else BudgetState.FAILED,
+            )
+        except (RetryableTrialError, ExecutionControlPlaneError):
+            self._fail_allocation_if_started(allocation_id, estimate)
+            lease.fail("control plane interruption during a lead replication")
+            raise
+        except BudgetExceededError:
+            self._fail_allocation_if_started(allocation_id, estimate)
+            publish("budget_refused", {})
+            return True
+        except Exception:  # A trainer failure costs this one run only.
+            self._fail_allocation_if_started(allocation_id, estimate)
+            publish("failed", {})
+            return False
+        if outcome.status == "success":
+            publish("success", outcome.metrics)
+        else:
+            publish("failed", {})
+        return False
 
     def _research_resource_projection(
         self, bundle: RecipeBundle, result: ExperimentResult,

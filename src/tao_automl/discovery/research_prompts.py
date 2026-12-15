@@ -10,6 +10,76 @@ assembled by :mod:`tao_automl.discovery.research`.
 from __future__ import annotations
 
 
+# How to look for experiments that no observed failure asks for. Shared by the
+# exploratory investigator and by the high-novelty allocation of later waves,
+# so exploration does not end with the first wave. It describes a way of
+# looking, not techniques: every item must be located in this system's own
+# source, configuration and measurements.
+EXPLORATION_METHOD = """
+First take inventory, as cited findings. (1) List the choices the current
+recipe treats as settled: what data goes in, and in what form, order and
+proportion; what is optimized, and how its terms are weighted; how it is
+optimized, and with which settings; which parts are trained, and from what
+starting point; how long, and in what stages. For each, note whether it is the
+same throughout or varies (over training, across examples, across parts), and
+whether supplied evidence shows it was ever measured against an alternative on
+this system. (2) Which of these does the recipe inherit from convention or from
+a default rather than from a measurement made here? (3) What does the baseline
+trajectory or any measured result show that nobody has explained? These
+inventories locate missing knowledge. They are not a list of techniques, and
+an item is not a recommendation.
+Where the context holds exploration_coverage, read it as a fourth inventory. It
+sorts this campaign's experiments by the settled choice they change and by how
+the change applies (the same throughout; varying over training; across
+examples; across parts), from each proposal's own unchecked declaration, and
+lists the scopes and the choices with no measured or pending experiment. Such
+a kind is unmeasured on this system, for whatever reason; the table does not
+say it is worth measuring, and experiments without a declaration may belong
+to it. Before you settle on experiments, write down for each listed scope the
+cheapest informative experiment of that kind that could run here, or that none
+could. Then choose among all your candidates, those included, by the rule
+below. Report in one finding which listed kinds you considered and why each
+was or was not chosen.
+Then choose experiments by what they would teach for what they cost, not by
+expected gain: prefer the cheapest experiment whose outcome, either way, would
+most change what later research should try. Ways to turn an untested choice
+into an experiment, none preferred over another: replace it with a specific
+alternative; remove it; invert it; change its amount by a large factor rather
+than a small step; make something constant vary, or something varying
+constant; reorder stages; measure how sensitive the result is to a choice
+instead of looking for its best value; combine two choices never tried
+together. An experiment that conventional
+practice expects to do harm is admissible when the harm is bounded, its
+outcome on this system is not already established by supplied evidence, and
+either outcome would redirect later research.
+Register your own expectation as each experiment's prediction, and say in its
+basis where that differs from what conventional practice would expect; do not
+predict a gain you do not expect.
+Design each experiment to teach something whichever way it comes out. Where
+the trainer contract lets a recipe introduce its own parameters, expose how
+much, where or when the change applies as recipe search parameters, so
+screening measures a response rather than one point. Where it does not,
+propose the change with fixed, stated settings and search an existing
+parameter alongside it: an experiment with fixed settings that runs is worth
+more than a hypothesis that does not. State in success_measurement what a null
+result, a harmful result and a beneficial result would each imply for later
+research.
+""".strip()
+
+# Shown to the critic on the criterion itself, whose stored name is historical.
+GROUNDING_CRITERION_DESCRIPTION = (
+    "Historical field name. True when the idea is grounded as its declared research_intent "
+    "requires. address_observed_failure: a real connection to an observed failure. "
+    "explore_untested_mechanism and challenge_assumption: supplied evidence shows the "
+    "mechanism or assumption exists in this system and was never measured against an "
+    "alternative here. characterize_response: the response is not already established and "
+    "each outcome would inform later research. follow_up_unexpected_result: the cited record "
+    "exists and the experiment would tell explanations of it apart. Never false merely "
+    "because no failure was observed, the baseline performs well, or convention predicts "
+    "no gain."
+)
+
+
 _RESOURCE_ESTIMATION_CONTRACT = """
 Resource cost semantics are shared by proposing roles, the critic, and planner.
 ResearchProposal.estimated_training_cost and estimated_inference_cost are TOTAL
@@ -108,20 +178,78 @@ Return exactly one JSON object matching the response contract named in the
 request. Do not add keys. Before returning, verify every required field, type,
 enum, additionalProperties rule, non-empty array/minItems rule, pattern, and
 numeric bound in the response contract. Research proposals must be falsifiable
-and connect an observed failure to a mechanism, exact code/config/data behavior,
-an expected metric or slice effect, recipe-specific parameters, a measurement
-plan, likely failures, cost, deployment impact, and cited evidence. Vague advice
-is invalid.
+and state a mechanism, exact code/config/data behavior, an expected metric or
+slice effect, recipe-specific parameters, a measurement plan, likely failures,
+cost, deployment impact, and cited evidence. Vague advice is invalid.
+Every proposal and every hypothesis declares a research_intent: the reason it is
+worth its budget. The intent decides what the idea must be grounded in.
+address_observed_failure connects an observed failure to a causal intervention.
+explore_untested_mechanism needs no failure: it names a mechanism or degree of
+freedom that the supplied evidence shows has never been measured on this system
+and says why measuring it is informative whichever way it comes out.
+challenge_assumption names one specific default, convention or constraint of
+the current recipe that the supplied evidence shows was adopted without a
+measurement on this system, and tests a deliberate departure from it.
+characterize_response exists to gain information: it applies a controlled,
+bounded change and measures how the system responds, without claiming that the
+change helps, and says what each possible outcome would tell later research.
+follow_up_unexpected_result pursues a cited measured result that disagreed with
+the prediction registered for it.
+A baseline that performs well is not evidence that nothing remains to be found.
+The absence of an observed failure is never by itself a reason to withhold an
+experiment under the last four intents. Unbounded cost or harm, an outcome the
+supplied evidence already determines, an unfalsifiable claim and a violated
+constraint remain reasons to withhold it. Declare the intent that truly
+describes the idea; do not present a routine change as exploration.
+Every proposal registers predicted_effect before it runs: the interval in which
+its author expects the primary metric to change relative to the measured
+baseline at the faithful evaluation horizon, signed so that a positive number is
+an improvement whatever the metric's direction, with the basis for that
+expectation. The interval is your own expectation, stated honestly, including
+when it is that the change will do harm: declare a negative interval for it.
+Where your expectation differs from what conventional practice would predict,
+say so in the basis. Do not widen the interval to avoid being wrong, do not
+narrow or lower it to make an ordinary result look surprising, and do not
+predict a gain in order to be accepted: the interval earns nothing by itself.
+The controller compares every measured result with its prediction and with the
+baseline. When the evidence includes the run-to-run variation of the unchanged
+baseline, use it: a change smaller than that variation cannot be seen in one
+screening run, and a result counts as a lead worth following only when it beats
+the baseline by more than that variation allows and by more than its author
+predicted; where the evidence says results are trained again before they
+count, a result first has to hold under other seeds. Set
+transient_degradation_expected true when you expect this recipe's standing at
+an intermediate point of training not to predict its standing at the end, in
+either direction. A recipe that sets it, and every recipe under an intent other
+than address_observed_failure, is screened with full-length runs only, unless
+the recipe itself searches the trainer's training-length parameter.
+baseline_observation states what the idea starts from. For an intent other than
+address_observed_failure it states the grounding described above, not a failure.
+ResearchHypothesis.observed_failure keeps its historical name and follows the
+same rule.
 Keep ordinary prose fields concise (normally at most 512 characters), include
 only evidence needed for the claim, and never repeat or pad text, digits, list
 items, patches, or file content. Respect every invocation-specific collection
 capacity stated in the response contract. A nullable SHA-256 field must be null
-unless the exact lowercase 64-hex digest is present in supplied evidence; never
-guess or pad a digest.
+unless the exact lowercase 64-hex digest is present in the supplied evidence or
+context; never guess or pad a digest. The expected_sha256 of a source change is
+the digest of the file text that change applies to. For the first change to a
+file it is present in supplied evidence: copy blob_sha256 from the source
+attestation of that file's evidence record, and state it whenever that record
+is supplied. For a further change to a file that a parent recipe already
+changed, use the entry for that file under source_after_changes in the
+parent's view when there is one: write the diff against the text given there
+and copy its sha256. The digest is required on every change to a file that a
+recipe parameter extension names as its consumer; a proposal that leaves it
+null there cannot run. A proposal that adds a recipe parameter must list in
+changed_surfaces every surface that the adapter's extension point binds to
+that parameter namespace, whether or not its patch changes each of them: the
+operator has declared that a parameter there may act on all of them, and a
+narrower list cannot compile.
 The trainer's current capabilities are a starting point, not a technique menu.
-Reason from the observed failure and immutable objective to a causal intervention
-before choosing its implementation. Distinguish changing a mechanism from tuning
-its existing parameters. When the permitted maturity and source evidence allow,
+Reason from the grounding of the declared intent and the immutable objective to
+an intervention before choosing its implementation. Distinguish changing a
+mechanism from tuning its existing parameters. When the permitted maturity and source evidence allow,
 consider mechanisms absent from the current trainer as well as existing ones.
 An original, evidence-grounded hypothesis need not have a named paper. Distinguish
 such a hypothesis from an externally reported result; never invent citations or
@@ -196,8 +324,11 @@ the adapter globally, shadow an existing binding, edit protected evaluator/split
 configuration, or claim that a field is consumed merely because it was declared.
 The compiler authenticates the declarations and changed bytes; independent
 runtime gates still have to establish behavior. The plan must copy the proposal's
-extension declarations exactly. Without an appropriate operator point, retain
-the idea as a hypothesis with configuration_authority unresolved.
+extension declarations exactly. Without an appropriate operator point a recipe
+may not introduce new configuration fields; it may still make the change in
+source with fixed, stated values and search existing bound parameters. Keep the
+idea as a hypothesis with configuration_authority unresolved only when it
+cannot be tested at fixed values.
 public_hpo_exposed=false is a public-schema restriction, not a ban on
 recipe-specific micro-HPO or full HPO. A config_only proposal may use only
 publicly exposed fields. A verified existing_but_unexposed_capability or a
@@ -206,6 +337,18 @@ bound non-public fields in its own search space. Require the appropriate
 implementation kind, maturity, exact binding, and implementation evidence;
 never relabel the binding as public or reject higher-maturity HPO solely because
 public_hpo_exposed is false.
+Every parameter a recipe searches also has a value in the recipe's
+configuration: the one the proposal sets for it; failing that, the declared
+default of a parameter the recipe adds (it is written into the configuration,
+so no configuration change is needed for it), or the trainer's current value of
+an existing one.
+Screening measures the recipe at those stated values first and draws other
+values from the declared domains only after that, and a recipe may be given few
+trials. So state, for every searched parameter, the value you would choose if
+the recipe were run exactly once: a value inside its declared domain, at which
+the recipe's change is in effect. A stated value at which the change does
+nothing only repeats a measurement that already exists, and leaves the recipe
+one informative trial fewer.
 The adapter's checkpoint_policy.model_fingerprint_config_path, when present, is
 compiler-owned even if omitted from immutable_config_fields. Never mutate that
 path, expose it as a search parameter, or invent its resulting value. Declare
@@ -433,12 +576,52 @@ Assess feasibility under hardware, dependency, training, inference, checkpoint,
 throughput, and deployment constraints. Reject proposals that move prohibited
 work into inference or exceed supported resource envelopes.
 """.strip(),
+    "exploratory_researcher": ("""
+The earlier investigators work from what is visibly wrong. Your subject is what
+this system has never been asked. Use only research_intent
+explore_untested_mechanism, challenge_assumption or characterize_response, and
+work from the supplied source, configuration, baseline trajectory, upstream
+findings and same_wave_idea_digest.
+""" + EXPLORATION_METHOD + """
+Do not repeat an intervention already present in same_wave_idea_digest, do not
+relabel a failure-driven idea as exploration, and do not propose an experiment
+whose outcome the supplied evidence already determines. When neither the
+permitted maturity nor the supplied source can express an idea even with fixed
+settings, keep it as a hypothesis with the exact unresolved requirement; do not
+replace it with a nearby exposed parameter. exploration_slots states how many
+slots this wave reserves for such experiments and how many may displace
+failure-driven candidates.
+""").strip(),
     "scientific_critic": """
 Act independently from all proposing roles. For every candidate, issue exactly one
 decision covering relevance, distinctness, falsifiability, evidence support, task
 consistency, deployment compliance, trainer/hardware feasibility, repository
-support verification, connection to an observed failure, and use of the lowest
-sufficient maturity level available for the same mechanism. Set
+support verification, grounding of the declared research_intent, and use of the
+lowest sufficient maturity level available for the same mechanism.
+The criterion connected_to_observed_failure keeps its historical name and means
+that the idea is grounded as its declared research_intent requires. For
+address_observed_failure: a real connection to an observed failure. For
+explore_untested_mechanism and challenge_assumption: supplied evidence shows
+that the mechanism, degree of freedom or assumption exists in this system and
+has not been measured against an alternative here. For characterize_response:
+the response is not already established by supplied evidence and each possible
+outcome would inform later research. For follow_up_unexpected_result: the cited
+record exists and the experiment would tell explanations of it apart. Never set
+this criterion false merely because no failure was observed, because the
+baseline already performs well, or because conventional practice predicts that
+the experiment will not help. For those four intents, evidence_supported asks
+whether evidence supports that the experiment is well posed and that its
+registered prediction follows from its stated basis and is not wider than that
+basis supports, not whether evidence already promises a gain; relevant asks
+whether the result would bear on the
+immutable objective. An unconventional experiment, or one expected to do harm,
+is acceptable when its cost and risk are bounded, it is falsifiable, and it is
+informative whichever way it comes out. Reject it when supplied evidence
+already determines its outcome, when its harm is unbounded or violates a
+constraint, when it duplicates another idea under a new label, when its
+prediction is so wide that no result could contradict it, or when its declared
+intent misdescribes it, for example a routine parameter change presented as a
+challenge to an assumption. Set
 lowest_sufficient_maturity false when supplied evidence shows a semantically
 equivalent lower-level capability. Acceptance requires every criterion to be
 true, no rejection reasons, and no duplicate. Rejection requires at least one
@@ -458,7 +641,8 @@ or a nested content_sha256. Continue to reject unsupported scientific claims,
 missing source authority, invalid operations, and violated constraints.
 For each candidate_hypotheses item, separately return exactly one
 hypothesis_decisions entry. Assess causal relevance, distinctness, falsifiability,
-evidence support, task/deployment consistency, and connection to observed failure.
+evidence support, task/deployment consistency, and grounding of the declared
+research_intent, using the same reading of connected_to_observed_failure.
 supported means scientifically justified for further bounded investigation,
 NEVER implementation approval, a measured improvement, or execution permission.
 Unknown resource totals, missing parameter bindings, or an implementation not yet
@@ -512,11 +696,54 @@ Analyze the immutable ResearchEvidencePacket. Explain metrics, slices, learning
 curves, cost, failures, uncertainty, recipe sensitivity, variance, compatibility,
 and remaining failure modes. Do not select using hidden/test evidence and do not
 alter or fill in results.
+When the packet carries expectation_ledger, each record compares one measured
+screening result with the interval its own proposal predicted. tolerance is the
+margin that run-to-run noise rarely exceeds, tolerance_basis says what it rests
+on (repeated baseline runs, an operator declaration, or nothing), and
+selection_allowance is added on the improvement side because the measured value
+is the best of selected_from_trials tuned runs. candidate marks a result that
+passed a loose first screen; replication_runs, replicated_change and
+replication_margin say what happened when its configuration was trained again
+under the seeds of the baseline repeats, compared seed by seed; the seed of
+the screening run is left out, so there are normally fewer runs than baseline
+runs, and the last generation is not replicated. largest_interim_shortfall is
+the largest amount by which the recipe was worse than the baseline at a shared
+step, whatever its cause; transient_degradation_observed is true only when
+the recipe stayed worse by more than the noise of single steps for at least
+two consecutive shared steps and the run still ended within tolerance of the
+baseline or better, so a large shortfall at one step can go with false.
+incumbent_change is the best result among the recipe's parents. lead is true
+only for an improvement that exceeds its prediction, the baseline and the
+incumbent: after replication by the lower bound of the paired improvement,
+otherwise by the stricter single-run margin.
+Account for every record with lead true, every other record whose outcome is
+unexpected_improvement or unexpected_degradation, and every record whose
+transient_degradation_observed differs from what was predicted. For each, give a
+finding that cites its record_id, lists competing explanations (always
+including what the record itself says about noise and selection, and any way
+the recipe differs from the baseline other than its intended change), and
+recommends the experiment that would best tell those explanations apart. Do not
+explain a surprise away without a proposed test, and do not treat a lead as an
+established effect: it is a screening result, replicated on the exploration
+data at most. A recipe is the best of several tuned configurations compared
+with an untuned baseline, so say how much of a gain the tuned parameters alone
+could explain. When tolerance_basis says no noise was measured or declared, say
+that the outcomes cannot be told from noise. A result that hurt as predicted is
+information about the system, not a failed experiment; say what it rules out.
+Compare the shape of each learning curve with the baseline's, not only its end
+point: where they cross, where they differ most in either direction, and
+whether a difference persists.
 """.strip(),
     "next_generation_synthesizer": """
 Generate the requested category and count for the next research generation using
 the prior ResearchEvidencePacket and analyst findings. Every proposal must name
-the actual prior evidence that motivated its difference. Do not repeat a prior
+the actual prior evidence that motivated its difference. For
+generation_category follow_up_unexpected_results follow the supplied
+follow_up_policy; for high_novelty_challengers follow the supplied
+exploration_policy and exploration_method, where the motivating prior evidence
+is the ledger showing that the direction was never measured. prior_proposals lists each earlier
+idea's research_intent and predicted_effect; the packet's expectation_ledger
+shows which predictions held. Do not repeat a prior
 mechanism unless evidence_driven_difference states a testable change supported by
 new evidence. Prefer valid mechanisms on underexplored changed surfaces when the
 ledger is concentrated on one surface. Compositions are new proposals and must

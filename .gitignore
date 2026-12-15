@@ -29,3 +29,6 @@ htmlcov/
 .DS_Store
 
 secrets.json
+
+# Blind validation run workspaces (transcripts are exported separately)
+validation_runs/

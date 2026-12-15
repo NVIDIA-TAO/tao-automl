@@ -99,6 +99,7 @@ from tao_automl.discovery.research import (
     restore_redacted_explicit_problem_configuration,
     validate_explicit_problem_configuration,
 )
+from tao_automl.discovery.research_mailbox import MailboxResearchProvider
 from tao_automl.discovery.schema import (
     BudgetEnvelope,
     ExperimentPlan,
@@ -414,6 +415,17 @@ def _research_provider(args, root_config: dict[str, Any]):
     research = root_config.get("research", {})
     if not isinstance(research, dict):
         raise CLIError("research configuration must be an object")
+    mailbox = research.get("mailbox")
+    if mailbox is not None:
+        # Research answered through request folders by an external agent; the
+        # engine's prompts, typed checks and audit apply exactly as for an endpoint.
+        if not isinstance(mailbox, str) or not mailbox.strip():
+            raise CLIError("Discovery research.mailbox must be a folder path")
+        timeout = research.get("mailbox_timeout_seconds", 6 * 3600)
+        if (isinstance(timeout, bool) or not isinstance(timeout, (int, float))
+                or not math.isfinite(timeout) or timeout <= 0):
+            raise CLIError("Discovery research.mailbox_timeout_seconds must be a finite positive number")
+        return MailboxResearchProvider(Path(mailbox).expanduser(), timeout_seconds=float(timeout))
     configured_retries = research.get("llm_max_retries", 1)
     try:
         configured_retries = int(configured_retries)
@@ -444,6 +456,9 @@ def _research_validation_retries(
         raise CLIError("research configuration must be an object")
     configured = research.get("llm_schema_validation_retries")
     if configured is None:
+        if isinstance(provider, MailboxResearchProvider):
+            # A file is not constrained by a structured-output endpoint.
+            return ResearchEngine.MAX_VALIDATION_RETRIES
         return 1 if isinstance(provider, LLMClientResearchProvider) else 0
     if (
         isinstance(configured, bool)
@@ -479,6 +494,17 @@ def _research_loop_rounds(
     if type(value) is not int or not 0 <= value <= maximum:
         raise CLIError(f"Discovery research.{name} must be an integer from zero to {maximum}")
     return value
+
+
+def _research_fraction(root_config: Mapping[str, Any], name: str, default: float) -> float:
+    """Read a share of a research wave, between zero and one."""
+    research = root_config.get("research", {})
+    if not isinstance(research, Mapping):
+        raise CLIError("research configuration must be an object")
+    value = research.get(name, default)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0.0 <= value <= 1.0:
+        raise CLIError(f"Discovery research.{name} must be a number from zero to one")
+    return float(value)
 
 
 def _configured_dynamic_evidence_kinds(root_config: Mapping[str, Any]) -> tuple[EvidenceKind, ...]:
@@ -1808,6 +1834,7 @@ def _blocked_discovery_plan(
         "metric_and_loss_diagnostician", "model_and_architecture_researcher",
         "optimization_researcher", "task_specialist_researcher",
         "literature_and_evidence_researcher", "systems_and_deployment_researcher",
+        "exploratory_researcher",
         "scientific_critic", "implementation_planner", "experiment_result_analyst",
         "next_generation_synthesizer",
     )
@@ -2007,7 +2034,14 @@ def _discovery_context(
             default=1 if evidence_providers else 0,
         ),
         dynamic_evidence_kinds=_configured_dynamic_evidence_kinds(automl_config),
+        exploration_floor_fraction=_research_fraction(automl_config, "exploration_floor_fraction", 0.25),
+        exploration_cap_fraction=_research_fraction(automl_config, "exploration_cap_fraction", 0.5),
     )
+    if isinstance(provider, MailboxResearchProvider):
+        # A retried request can then tell the answering agent what to correct.
+        provider.validation_error_source = (
+            lambda: engine.audit_records[-1].validation_error if engine.audit_records else None
+        )
     user_docs = list(_config_value(args, automl_config, "user_document", []) or [])
     initial_evidence = _automatic_evidence(
         adapter, None,

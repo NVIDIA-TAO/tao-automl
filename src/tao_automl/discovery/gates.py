@@ -47,7 +47,7 @@ from tao_automl.discovery.compiler import (
     _validate_extension_materialization,
     compiled_source_identity,
 )
-from tao_automl.discovery.config_extensions import resolve_recipe_parameter_extensions
+from tao_automl.discovery.evidence_coverage import source_evidence_coverage
 from tao_automl.discovery.contract_evidence import filter_contract_evidence
 from tao_automl.discovery.dependency import (
     DependencyResolutionError,
@@ -2579,158 +2579,13 @@ class FeasibilityGateRunner:
     ) -> str | None:
         """Bind source authority to the exact path or trusted behavior surface.
 
-        A valid blob from an unrelated file must never authorize an LLM claim
-        about another implementation target. Existing files changed by a
-        patch require exact-path evidence. For capability/config/new-file
-        mechanisms, the operator-authored adapter manifest supplies the
-        behavioral surface binding; LLM-authored surface labels are not an
-        authority.
+        The rule lives in ``evidence_coverage`` so that the check on a research
+        answer, which tells the role what to add while it can still answer
+        again, is the rule this gate enforces.
         """
-        attested_paths = {
-            record.source_attestation.relative_path
-            for record in cited_records
-            if record.source_attestation is not None
-        }
-        patch_paths = {
-            operation.relative_path for operation in proposal.source_changes
-        }
-        uncovered_paths = sorted(patch_paths - attested_paths)
-        if uncovered_paths:
-            return (
-                "source evidence is not bound to every existing patch target: "
-                f"{uncovered_paths}"
-            )
-
-        try:
-            cited_bindings = self.adapter.source_surface_bindings(attested_paths)
-        except (AdapterError, OSError, RuntimeError, TypeError, ValueError) as exc:
-            return f"cited source surfaces could not be authenticated: {exc}"
-        cited_surfaces = {
-            _normalize_surface(surface)
-            for surfaces in cited_bindings.values()
-            for surface in surfaces
-        }
-
-        required_surfaces: set[str] = set()
-        # Exact attested patch targets already bind the behavior-bearing edit.
-        # An unexposed config capability is a separate implementation claim,
-        # even when the same proposal also contains a source patch. Public HPO
-        # fields remain authenticated by the compiler's config binding record;
-        # only non-public bindings need repository implementation evidence.
-        config_paths = {
-            ".".join(operation.path)
-            for operation in proposal.configuration_changes
-        } | {parameter.name for parameter in proposal.proposed_search_space}
-        try:
-            config_bindings = dict(self.adapter.config_path_bindings(config_paths))
-            extensions = resolve_recipe_parameter_extensions(
-                self.adapter, proposal, problem=self.problem,
-            )
-            for path, binding in extensions.items():
-                config_bindings[path] = (binding,)
-        except (AdapterError, OSError, RuntimeError, TypeError, ValueError) as exc:
-            return f"claimed config surfaces could not be authenticated: {exc}"
-        for bindings in config_bindings.values():
-            for binding in bindings:
-                if not binding.public_hpo_exposed:
-                    required_surfaces.update(
-                        _normalize_surface(surface)
-                        for surface in binding.changed_surfaces
-                    )
-
-        new_paths = {
-            operation.relative_path for operation in proposal.new_files
-        }
-        if new_paths:
-            try:
-                new_bindings = self.adapter.source_surface_bindings(new_paths)
-            except (AdapterError, OSError, RuntimeError, TypeError, ValueError) as exc:
-                return f"new-file source surfaces could not be authenticated: {exc}"
-            required_surfaces.update(
-                _normalize_surface(surface)
-                for surfaces in new_bindings.values()
-                for surface in surfaces
-            )
-
-        if (
-            proposal.implementation_kind == ImplementationKind.DEPENDENCY_INTEGRATION
-            or proposal.dependency_changes
-        ):
-            integration_paths = set(proposal.files_or_modules_affected)
-            if not integration_paths:
-                return (
-                    "dependency integration must name an existing adapter-bound "
-                    "source integration point in files_or_modules_affected"
-                )
-            source_root = self.adapter.source_root.expanduser().resolve()
-            invalid_paths: list[str] = []
-            for value in sorted(integration_paths):
-                path = PurePosixPath(value)
-                if (
-                    path.is_absolute()
-                    or not path.parts
-                    or path.as_posix() != value
-                    or any(part in {"", ".", ".."} for part in path.parts)
-                ):
-                    invalid_paths.append(value)
-                    continue
-                lexical = source_root.joinpath(*path.parts)
-                try:
-                    resolved = lexical.resolve(strict=True)
-                except (OSError, RuntimeError, ValueError):
-                    invalid_paths.append(value)
-                    continue
-                if resolved != lexical or not resolved.is_file():
-                    invalid_paths.append(value)
-            if invalid_paths:
-                return (
-                    "dependency integration names unsafe or nonexistent source "
-                    f"integration point(s): {invalid_paths}"
-                )
-            try:
-                integration_bindings = self.adapter.source_surface_bindings(
-                    integration_paths
-                )
-            except (AdapterError, OSError, RuntimeError, TypeError, ValueError) as exc:
-                return (
-                    "dependency integration source surfaces could not be "
-                    f"authenticated: {exc}"
-                )
-            unbound_integration_paths = sorted(
-                path
-                for path, surfaces in integration_bindings.items()
-                if not surfaces
-            )
-            if unbound_integration_paths:
-                return (
-                    "dependency integration point is outside the adapter-bound "
-                    f"source surface manifest: {unbound_integration_paths}"
-                )
-            uncited_integration_paths = sorted(
-                integration_paths - attested_paths
-            )
-            if uncited_integration_paths:
-                return (
-                    "dependency integration lacks exact cited source evidence for "
-                    f"integration point(s): {uncited_integration_paths}"
-                )
-
-        uncovered_surfaces = sorted(
-            required
-            for required in required_surfaces
-            if not any(
-                required == cited
-                or required.startswith(cited + "/")
-                or cited.startswith(required + "/")
-                for cited in cited_surfaces
-            )
-        )
-        if uncovered_surfaces:
-            return (
-                "source evidence does not cover the adapter-bound implementation "
-                f"surface(s): {uncovered_surfaces}"
-            )
-        return None
+        return source_evidence_coverage(
+            self.adapter, self.problem, proposal, cited_records
+        ).error
 
     def _constraint_gate(
         self,

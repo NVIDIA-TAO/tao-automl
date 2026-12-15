@@ -2105,6 +2105,7 @@ KNOWN_AUTOML_SETTINGS = frozenset({
     "automl_eval_interval",
     "automl_fidelity_parameter",
     "automl_initial_recommendation",
+    "automl_initial_recommendation_optional",
     "automl_kde_samples",
     "automl_max_concurrent",
     "automl_max_epochs",

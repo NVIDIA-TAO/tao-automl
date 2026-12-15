@@ -572,6 +572,88 @@ class RiskLevel(str, Enum):
     HIGH = "high"
 
 
+class ResearchIntent(str, Enum):
+    """Why an experiment is worth its budget.
+
+    The intent selects which grounding rule independent critique applies. It
+    is not a technique catalog and grants no implementation authority. Records
+    written before intents existed have no value and are read as
+    ``ADDRESS_OBSERVED_FAILURE``.
+    """
+
+    ADDRESS_OBSERVED_FAILURE = "address_observed_failure"
+    EXPLORE_UNTESTED_MECHANISM = "explore_untested_mechanism"
+    CHALLENGE_ASSUMPTION = "challenge_assumption"
+    CHARACTERIZE_RESPONSE = "characterize_response"
+    FOLLOW_UP_UNEXPECTED_RESULT = "follow_up_unexpected_result"
+
+    @property
+    def is_exploratory(self) -> bool:
+        """Return whether the experiment is justified without an observed failure."""
+        return self is not ResearchIntent.ADDRESS_OBSERVED_FAILURE
+
+
+class SettledChoice(str, Enum):
+    """Which settled choice of the current recipe an experiment changes.
+
+    The values are the headings of the inventory every exploring role takes.
+    They sort experiments for a coverage count; they name no technique and
+    grant no authority.
+    """
+
+    DATA = "data"
+    OBJECTIVE = "objective"
+    OPTIMIZATION = "optimization"
+    TRAINED_PARTS = "trained_parts"
+    STARTING_POINT = "starting_point"
+    DURATION_AND_STAGES = "duration_and_stages"
+    OTHER = "other"
+
+
+class VariationScope(str, Enum):
+    """How an experiment's change applies."""
+
+    UNIFORM = "uniform"
+    OVER_TRAINING = "over_training"
+    ACROSS_EXAMPLES = "across_examples"
+    ACROSS_PARTS = "across_parts"
+
+
+def effective_research_intent(value: "ResearchIntent | None") -> ResearchIntent:
+    """Read an absent legacy intent as the original failure-driven contract."""
+    return ResearchIntent.ADDRESS_OBSERVED_FAILURE if value is None else value
+
+
+@dataclass(frozen=True, slots=True)
+class PredictedEffect(StrictSchema):
+    """A prediction registered before the experiment runs.
+
+    Both bounds are changes of the problem's primary metric relative to the
+    measured baseline at the faithful evaluation horizon, oriented so that a
+    positive number is an improvement whatever the metric's direction. An
+    experiment expected to do harm (for example a deliberate disturbance)
+    declares a negative interval. The controller compares the measured change
+    with this interval; it never edits either.
+    """
+
+    expected_change_low: float
+    expected_change_high: float
+    basis: str
+    transient_degradation_expected: bool = False
+
+    def __post_init__(self) -> None:
+        """Require a finite ordered interval and a stated basis."""
+        for name in ("expected_change_low", "expected_change_high"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+                _fail(f"predicted_effect.{name}", "must be a finite number")
+        if self.expected_change_low > self.expected_change_high:
+            _fail("predicted_effect", "expected_change_low must not exceed expected_change_high")
+        _require_text(self.basis, "predicted_effect.basis")
+        if not isinstance(self.transient_degradation_expected, bool):
+            _fail("predicted_effect.transient_degradation_expected", "must be boolean")
+
+
 class ParameterKind(str, Enum):
     """Primitive type of an AutoML search-space parameter."""
 
@@ -3063,11 +3145,33 @@ class ResearchProposal(StrictSchema):
     recipe_parameter_extensions: tuple[RecipeParameterExtension, ...] = field(
         default=(), metadata={"omit_empty_for_compatibility": True}
     )
+    # Absent on records written before intents and typed predictions existed.
+    research_intent: ResearchIntent | None = field(
+        default=None, metadata={"omit_empty_for_compatibility": True}
+    )
+    predicted_effect: PredictedEffect | None = field(
+        default=None, metadata={"omit_empty_for_compatibility": True}
+    )
+    # Absent on records written before exploration coverage was counted.
+    changed_choice: SettledChoice | None = field(
+        default=None, metadata={"omit_empty_for_compatibility": True}
+    )
+    variation_scope: VariationScope | None = field(
+        default=None, metadata={"omit_empty_for_compatibility": True}
+    )
     content_hash: str = ""
 
     def __post_init__(self) -> None:
         """Validate scientific content and bind immutable proposal identity."""
         _require_identifier(self.proposal_id, "proposal.proposal_id")
+        if self.changed_choice is not None:
+            _require_enum(self.changed_choice, SettledChoice, "proposal.changed_choice")
+        if self.variation_scope is not None:
+            _require_enum(self.variation_scope, VariationScope, "proposal.variation_scope")
+        if self.research_intent is not None:
+            _require_enum(self.research_intent, ResearchIntent, "proposal.research_intent")
+        if self.predicted_effect is not None and not isinstance(self.predicted_effect, PredictedEffect):
+            _fail("proposal.predicted_effect", "must be a typed PredictedEffect")
         _require_enum(self.implementation_kind, ImplementationKind, "proposal.implementation_kind")
         _require_enum(self.maturity_level, MaturityLevel, "proposal.maturity_level")
         _require_enum(
@@ -3565,6 +3669,155 @@ class ExperimentResult(StrictSchema):
             _fail("experiment.completed_at", "cannot precede started_at")
 
 
+class ExpectationOutcome(str, Enum):
+    """How a measured result compares with the prediction registered for it."""
+
+    AS_PREDICTED = "as_predicted"
+    UNEXPECTED_IMPROVEMENT = "unexpected_improvement"
+    UNEXPECTED_DEGRADATION = "unexpected_degradation"
+    NOT_COMPARABLE = "not_comparable"
+
+    @property
+    def is_unexpected(self) -> bool:
+        """Return whether the measurement left the predicted interval."""
+        return self in {
+            ExpectationOutcome.UNEXPECTED_IMPROVEMENT,
+            ExpectationOutcome.UNEXPECTED_DEGRADATION,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class ExpectationRecord(StrictSchema):
+    """Controller-computed comparison of one recipe with its own prediction.
+
+    Every number is a measurement or a declared input; nothing is produced by a
+    research model. Changes are oriented so that a positive value is better.
+
+    ``tolerance`` is the amount by which the measured change must leave the
+    predicted interval before the outcome is called unexpected, and
+    ``tolerance_basis`` says what it rests on. On the improvement side
+    ``selection_allowance`` is added, because the measured value is the best of
+    ``selected_from_trials`` tuned runs. ``incumbent_change`` is the best
+    measured change among the recipe's parents (zero without parents): a
+    refinement that merely matches the recipe it refines has found nothing.
+
+    ``candidate`` marks a result that passed a deliberately loose first screen.
+    The controller then trains the same configuration again under the seeds of
+    the baseline repeats; ``replication_runs``, ``replicated_change`` (the mean
+    paired difference from the baseline run of the same seed) and
+    ``replication_margin`` record what that showed. ``lead`` marks the only
+    records that reserve follow-up experiments: after replication, the lower
+    bound of the paired improvement exceeds the prediction, the baseline and
+    the incumbent; without replication, the single screening result exceeds
+    them by the stricter single-run margin. Either way the judgement rests on
+    a run-to-run noise scale that was measured or declared. A lead is not a
+    confirmed effect; confirmation on separate data and seeds remains the test.
+    """
+
+    record_id: str
+    recipe_id: str
+    proposal_id: str
+    research_intent: ResearchIntent
+    metric: str
+    outcome: ExpectationOutcome
+    tolerance: float
+    tolerance_basis: str
+    baseline_value: float | None = None
+    observed_value: float | None = None
+    observed_change: float | None = None
+    predicted_change_low: float | None = None
+    predicted_change_high: float | None = None
+    transient_degradation_predicted: bool | None = None
+    transient_degradation_observed: bool | None = None
+    largest_interim_shortfall: float | None = None
+    largest_interim_shortfall_step: int | None = None
+    experiment_id: str | None = None
+    note: str = ""
+    generation_number: int = 0
+    lead: bool = False
+    noise_standard_deviation: float | None = None
+    noise_runs: int | None = None
+    selection_allowance: float = 0.0
+    selected_from_trials: int | None = None
+    baseline_source: str = ""
+    method: str = ""
+    incumbent_change: float = 0.0
+    candidate: bool = False
+    replication_runs: int | None = None
+    replicated_change: float | None = None
+    replication_margin: float | None = None
+
+    def __post_init__(self) -> None:
+        """Validate identities, enums and finite measurements."""
+        for name in ("record_id", "recipe_id", "proposal_id"):
+            _require_identifier(getattr(self, name), f"expectation_record.{name}")
+        if (isinstance(self.generation_number, bool) or not isinstance(self.generation_number, int)
+                or self.generation_number < 0):
+            _fail("expectation_record.generation_number", "must be a non-negative integer")
+        if not isinstance(self.lead, bool):
+            _fail("expectation_record.lead", "must be boolean")
+        if self.lead and (
+            self.outcome != ExpectationOutcome.UNEXPECTED_IMPROVEMENT
+            or self.noise_standard_deviation is None
+        ):
+            _fail(
+                "expectation_record.lead",
+                "requires an unexpected improvement judged against a noise scale",
+            )
+        if not isinstance(self.candidate, bool):
+            _fail("expectation_record.candidate", "must be boolean")
+        _require_finite(self.incumbent_change, "expectation_record.incumbent_change")
+        for name in ("replicated_change", "replication_margin"):
+            value = getattr(self, name)
+            if value is not None:
+                _require_finite(value, f"expectation_record.{name}")
+        if (self.replication_runs is None) != (self.replicated_change is None) or (
+            self.replication_runs is None
+        ) != (self.replication_margin is None):
+            _fail("expectation_record", "replication fields are recorded together or not at all")
+        for name in ("noise_runs", "selected_from_trials", "replication_runs"):
+            value = getattr(self, name)
+            if value is not None and (
+                isinstance(value, bool) or not isinstance(value, int) or value < 1
+            ):
+                _fail(f"expectation_record.{name}", "must be a positive integer or null")
+        _require_finite(self.selection_allowance, "expectation_record.selection_allowance")
+        if self.selection_allowance < 0:
+            _fail("expectation_record.selection_allowance", "must be non-negative")
+        if self.noise_standard_deviation is not None:
+            _require_finite(
+                self.noise_standard_deviation, "expectation_record.noise_standard_deviation"
+            )
+            if self.noise_standard_deviation < 0:
+                _fail("expectation_record.noise_standard_deviation", "must be non-negative")
+        for name in ("baseline_source", "method"):
+            if not isinstance(getattr(self, name), str):
+                _fail(f"expectation_record.{name}", "must be text")
+        _require_enum(self.research_intent, ResearchIntent, "expectation_record.research_intent")
+        _require_enum(self.outcome, ExpectationOutcome, "expectation_record.outcome")
+        _require_text(self.metric, "expectation_record.metric")
+        _require_text(self.tolerance_basis, "expectation_record.tolerance_basis")
+        _require_finite(self.tolerance, "expectation_record.tolerance")
+        if self.tolerance < 0:
+            _fail("expectation_record.tolerance", "must be non-negative")
+        for name in (
+            "baseline_value", "observed_value", "observed_change", "predicted_change_low",
+            "predicted_change_high", "largest_interim_shortfall",
+        ):
+            value = getattr(self, name)
+            if value is not None:
+                _require_finite(value, f"expectation_record.{name}")
+        for name in ("transient_degradation_predicted", "transient_degradation_observed"):
+            value = getattr(self, name)
+            if value is not None and not isinstance(value, bool):
+                _fail(f"expectation_record.{name}", "must be boolean or null")
+        if self.outcome != ExpectationOutcome.NOT_COMPARABLE and (
+            self.observed_change is None or self.predicted_change_low is None
+            or self.predicted_change_high is None
+        ):
+            _fail("expectation_record", "a compared outcome requires a measured change and a prediction")
+
+
 @dataclass(frozen=True, slots=True)
 class ResearchEvidencePacket(StrictSchema):
     """Complete cross-recipe evidence supplied to the next generation."""
@@ -3589,11 +3842,20 @@ class ResearchEvidencePacket(StrictSchema):
     uncertainty: str
     evidence_record_ids: tuple[str, ...] = ()
     analysis_notes: Mapping[str, str] = field(default_factory=dict, metadata={"omit_empty_for_compatibility": True})
+    # Predictions against measurements; empty for packets written before predictions existed.
+    expectation_ledger: tuple[ExpectationRecord, ...] = field(
+        default=(), metadata={"omit_empty_for_compatibility": True}
+    )
 
     def __post_init__(self) -> None:
         """Freeze generation evidence and validate proposal coverage."""
         if isinstance(self.generation_number, bool) or self.generation_number < 0:
             _fail("evidence_packet.generation_number", "must be non-negative")
+        ledger_ids = [record.record_id for record in self.expectation_ledger]
+        if len(ledger_ids) != len(set(ledger_ids)):
+            _fail("evidence_packet.expectation_ledger", "record identities must be unique")
+        if any(record.proposal_id not in self.proposal_ids for record in self.expectation_ledger):
+            _fail("evidence_packet.expectation_ledger", "must refer only to packet proposals")
         for name in (
             "proposal_statuses", "implementation_statuses", "exact_failures",
             "overall_metrics", "secondary_metrics", "slice_metrics", "learning_curves",
@@ -3680,6 +3942,9 @@ __all__ = [
     "CompatibilityMetadata", "ComputeBudget", "ConfigFieldBinding", "ConfigMutation",
     "ConfigMutationKind", "DatasetSpec", "DependencyAction", "DependencyChange",
     "DeploymentConstraints", "EngineeringReuseApproval", "EvaluatorSpec", "ExecutionBlockedError",
+    "ExpectationOutcome", "ExpectationRecord", "PredictedEffect", "ResearchIntent",
+    "SettledChoice", "VariationScope",
+    "effective_research_intent",
     "ExperimentPlan", "ExperimentResult", "ExperimentStatus", "FinalTestPolicy",
     "HardwareLimits", "ImplementationKind", "InputArtifactProvenance", "LearningCurvePoint", "LicenseReview",
     "MaturityLevel", "MetricDirection", "MetricParserSpec", "MetricSpec",

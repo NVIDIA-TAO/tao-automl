@@ -301,7 +301,7 @@ def test_classification_training_end_to_end(tmp_path, monkeypatch):
 def test_regression_training_end_to_end(tmp_path):
     run, research = regression_controller(tmp_path)
     summary = run.execute()
-    assert len(research.requests) == 14
+    assert len(research.requests) == 15
     synthesis = next(request for request in research.requests if request.role.value == "next_generation_synthesizer")
     context = json.loads(synthesis.context_json)
     assert context["authoritative_composition_candidates"]

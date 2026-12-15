@@ -416,6 +416,9 @@ not earn extra priority. This breadth heuristic is not evidence of support or
 acceptance: every selected candidate still needs independent critique, source
 authority, compilation, feasibility gates and budget. Overflow candidates remain
 explicitly rejected in the ledger. Later evidence-driven allocation is unchanged.
+Since research protocol 64 a candidate of a declared kind that no selected
+candidate has is preferred before an unrepresented surface; see
+[exploration.md](exploration.md).
 
 Research protocol 12 clarifies integer search bounds and independent user limits.
 Finite whole-number bounds such as `12` and `12.0` are both integral; booleans,

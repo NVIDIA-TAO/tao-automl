@@ -12,6 +12,14 @@ micro-HPO, and uses measured results to guide the next generation. Compatible
 winners can be composed and tested. A diverse portfolio then goes to existing
 AutoML optimizers for full HPO and confirmation.
 
+Not every experiment has to answer an observed failure. Each proposal states
+why it is worth running and registers a prediction; a share of every wave is
+kept for experiments that explore, challenge an assumption or measure how the
+system responds; the unchanged baseline is trained several times to measure
+run-to-run noise; and a result that beats both the baseline and its own
+prediction by more than that noise is recorded as a lead and followed up. See
+[exploration](discovery/exploration.md).
+
 Use `automl.mode: hpo` for a conventional parameter search.
 Use `automl.mode: discovery` for this outer research workflow.
 
@@ -188,6 +196,7 @@ negative results.
 ## Reference
 
 [Contracts](discovery/contracts.md) · [Research](discovery/research.md) ·
+[Exploration](discovery/exploration.md) ·
 [Recipes](discovery/recipes.md) · [Execution](discovery/execution.md) ·
 [Budgets](discovery/budgets.md) · [Validation](discovery/validation.md) ·
 [Operations](discovery/operations.md)

@@ -449,8 +449,12 @@ This is a **new, fully budgeted training/evaluation trial**, not an imported
 score, an extra unbudgeted trial, or a reused training checkpoint. It occupies
 one of `full_hpo_trials`; remaining recommendations still come from the
 existing optimizer. The optimizer receives the exact scalar/log-domain/encoded
-categorical point and retains its GP coordinates. Unsupported or lossy domains
-are rejected rather than silently sampled somewhere else. Initializer identity
+categorical point and retains its GP coordinates. A point the sampler would
+not reproduce by its own decoding (a value on a bound of its range, which the
+samplers never issue) is still trained exactly as measured, at the coordinate
+of each value in its range; see "Measuring an experiment as it was designed"
+in [exploration](exploration.md). A point with no place in the search domain
+is rejected rather than silently sampled somewhere else. Initializer identity
 is bound to the full-HPO stage, signed trial journal, result cache and native
 optimizer state; changing it on resume is rejected.
 

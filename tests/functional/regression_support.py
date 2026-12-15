@@ -41,6 +41,8 @@ from tao_automl.discovery.schema import MetricSpec
 from tao_automl.discovery.schema import ParameterKind
 from tao_automl.discovery.schema import ProblemSpec
 from tao_automl.discovery.schema import RepositorySpec
+from tao_automl.discovery.schema import PredictedEffect
+from tao_automl.discovery.schema import ResearchIntent
 from tao_automl.discovery.schema import ResearchProposal
 from tao_automl.discovery.schema import ResourceProfile
 from tao_automl.discovery.schema import RiskLevel
@@ -270,6 +272,13 @@ def _proposal_and_plan(
             + ((case["patch_surface"],) if code_change else ())
         ))),
         checkpoint_shape_effect=CheckpointShapeEffect.PRESERVES,
+        research_intent=ResearchIntent.ADDRESS_OBSERVED_FAILURE,
+        # Recorded fixture prediction: some improvement, of unstated size.
+        predicted_effect=PredictedEffect(
+            expected_change_low=0.0,
+            expected_change_high=1.0e6,
+            basis="The adjustment acts on the residual the baseline leaves on validation.",
+        ),
     )
     plan = ExperimentPlan(
         plan_id=f"{name}-{suffix}-plan",
@@ -480,7 +489,7 @@ def _investigation(role: ResearchRole, generation: int, proposals=(), findings=(
 class _RecordedLoopProvider:
     """Supply typed fixture outputs while exercising every actual engine role."""
 
-    provider_id = "recorded-actual-fourteen-call-schedule"
+    provider_id = "recorded-actual-fifteen-call-schedule"
 
     def __init__(self, scripted, adapter):
         self.scripted = scripted
@@ -605,7 +614,7 @@ def controller(root):
         hardware_limits=replace(problem.hardware_limits, accelerator_count=0, cpu_count=1,
                                 cpu_memory_bytes=256 * 1024**2),
         global_compute_budget=BudgetEnvelope(limits=(BudgetValue("cpu_hours", 0.25, "CPU-hour"),
-            BudgetValue("llm_calls", 16, "call"), BudgetValue("llm_tokens", 200, "token")),
+            BudgetValue("llm_calls", 18, "call"), BudgetValue("llm_tokens", 200, "token")),
             max_jobs=80, max_concurrency=1))
     scripted = _ScriptedClosedLoop(adapter, task="regression")
     for name in ("config_proposal", "source_proposal", "composition_proposal"):
@@ -623,7 +632,9 @@ def controller(root):
     result = DiscoveryController(problem, adapter, ResearchEngine(provider), root / "run",
         evidence=(_evidence("regression"), _source_evidence("regression", adapter)),
         config=DiscoveryLoopConfig(max_generations=2, proposals_per_generation=2,
-            generation_allocation=GenerationAllocation(0, 0, 1, 0), micro_hpo_trials=2,
+            # Composition only; the follow-up reserve is off so the recorded
+            # schedule stays the same whatever the measurements turn out to be.
+            generation_allocation=GenerationAllocation(0, 0, 1, 0, 0), micro_hpo_trials=2,
             micro_hpo_gpu_hours_per_recipe=0.01, full_hpo_trials=2,
             full_hpo_seed_from_screening=True, max_portfolio_size=2,
             max_compositions=1, plateau_generations=3, verify_baseline=True,

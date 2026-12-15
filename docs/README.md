@@ -20,6 +20,7 @@ your trainer or operating a campaign.
 | --- | --- |
 | [Problem and trainer contracts](discovery/contracts.md) | Natural-language inputs, schemas, config bindings, checkpoints and data provenance |
 | [Research and evidence](discovery/research.md) | Role-scoped research, evidence providers, hypotheses, critique and successive generations |
+| [Exploration, predictions and unexpected results](discovery/exploration.md) | Research intents, registered predictions, the expectation ledger, capacity for exploratory experiments, and answering research through files |
 | [Recipes and HPO](discovery/recipes.md) | Progressive widening, isolated code changes, gates, composition and inner optimizers |
 | [Execution backends](discovery/execution.md) | Local sandboxing, SDK/SLURM capabilities, runtime and input projections |
 | [Budgets and concurrency](discovery/budgets.md) | Compute envelopes, job caps, parallel recipes and resource accounting |

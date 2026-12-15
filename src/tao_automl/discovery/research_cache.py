@@ -25,6 +25,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from .research import (
+    INVESTIGATION_ROLES,
     PlannerOutput,
     PromptAuditRecord,
     PromptAuditSink,
@@ -51,6 +52,8 @@ _TERMINAL_VALIDATION_ERRORS = (
     "SecretLeakageError:",
     "TestLeakageError:",
 )
+# Roles whose responses carry proposals, and so may be asked to correct one.
+_PROPOSING_ROLES = frozenset({*INVESTIGATION_ROLES, ResearchRole.NEXT_GENERATION_SYNTHESIZER})
 
 
 def _is_plan_validation_failure(audit: PromptAuditRecord) -> bool:
@@ -72,6 +75,26 @@ def _is_synthesis_validation_failure(audit: PromptAuditRecord) -> bool:
         and _DIGEST.fullmatch(audit.parsed_response_sha256) is not None
         and isinstance(audit.validation_error, str)
         and audit.validation_error.startswith("ResearchSynthesisValidationError:")
+    )
+
+
+def _is_repair_validation_failure(audit: PromptAuditRecord) -> bool:
+    """Recognize only the typed refusal of a proposing response with a correctable defect."""
+    return (
+        audit.role in _PROPOSING_ROLES
+        and isinstance(audit.parsed_response_sha256, str)
+        and _DIGEST.fullmatch(audit.parsed_response_sha256) is not None
+        and isinstance(audit.validation_error, str)
+        and audit.validation_error.startswith("ResearchRepairValidationError:")
+    )
+
+
+def _is_typed_refusal(audit: PromptAuditRecord) -> bool:
+    """Return whether a parsed response was refused by one of the typed local contracts."""
+    return (
+        _is_plan_validation_failure(audit)
+        or _is_synthesis_validation_failure(audit)
+        or _is_repair_validation_failure(audit)
     )
 
 
@@ -131,6 +154,11 @@ class SQLiteResearchCallCache(PromptAuditSink):
             raise ValueError("research call cache requires a non-empty problem_id")
         self.store = store
         self.problem_id = problem_id
+        # An attempt with no response audit normally counts as consumed: the
+        # process may have died after the provider was called. A provider whose
+        # answers survive such a death (they sit in a file until read) sets
+        # this to False, and an interrupted wait then uses up nothing.
+        self.unaudited_attempts_are_consumed = True
         self.delegate_audit_sink = delegate_audit_sink
 
     def _problem_fingerprint(self) -> str:
@@ -310,6 +338,98 @@ class SQLiteResearchCallCache(PromptAuditSink):
             and self._is_validation_attempt(raw)
         )
 
+    def unaudited_attempt_count(
+        self,
+        request: ResearchRequest,
+        *,
+        provider_id: str,
+    ) -> int:
+        """Count attempts for one exact request that never recorded a response audit."""
+        binding = _request_binding(request)
+        return sum(
+            1
+            for raw in self._attempt_records(request.metadata.get(self.SCOPE_METADATA_KEY))
+            if raw["provider_id"] == provider_id
+            and raw["request_binding"] == binding
+            and self.store.get_artifact(
+                self.problem_id, "prompt_audit", str(raw["attempt_id"])) is None
+        )
+
+    def replay_repair_refused(
+        self, request: ResearchRequest, *, provider_id: str, response_type: type[StrictSchema],
+    ) -> tuple[ResearchProviderResponse, PromptAuditRecord] | None:
+        """Read the latest exact-request response that was refused only for repair.
+
+        Such a response passed every other check. When no later answer was
+        valid it is the result of the call, on the first execution and on
+        every replay alike. This publishes no validated cache authority: the
+        caller repeats its own validation. Issuance order comes from the
+        immutable audit chain.
+        """
+        if request.role not in _PROPOSING_ROLES:
+            return None
+        binding = _request_binding(request)
+        attempts = {
+            str(raw["attempt_id"]): raw
+            for raw in self._attempt_records(request.metadata.get(self.SCOPE_METADATA_KEY))
+            if raw["provider_id"] == provider_id and raw["request_binding"] == binding
+        }
+        if not attempts:
+            return None
+        if not self.store.verify_audit_chain():
+            raise ResearchCallCacheError("research attempt issuance audit chain changed")
+        ordered: list[str] = []
+        events = self.store.audit_events()
+        for event in events:
+            if event.entity_kind != self.ATTEMPT_ARTIFACT or event.entity_id not in attempts:
+                continue
+            if (event.action != "recorded" or event.entity_id in ordered
+                    or event.payload.get("content_hash") != canonical_hash(attempts[event.entity_id])):
+                raise ResearchCallCacheError("research attempt issuance binding changed")
+            ordered.append(event.entity_id)
+        for attempt_id in reversed(ordered):
+            raw_audit = self.store.get_artifact(self.problem_id, "prompt_audit", attempt_id)
+            if raw_audit is None:
+                continue
+            try:
+                audit = PromptAuditRecord.from_dict(raw_audit)
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ResearchCallCacheError("repair refusal audit is malformed") from exc
+            if not _is_repair_validation_failure(audit):
+                continue
+            raw = self.store.get_artifact(self.problem_id, self.STRUCTURAL_RESPONSE_ARTIFACT, attempt_id)
+            if raw is None:
+                return None
+            expected = {
+                "version": self.VERSION,
+                "problem_id": self.problem_id,
+                "problem_fingerprint": self._problem_fingerprint(),
+                "provider_id": provider_id,
+                "research_scope": request.metadata.get(self.SCOPE_METADATA_KEY),
+                "request_binding": binding,
+                "attempt_id": attempt_id,
+                "response_sha256": audit.response_sha256,
+                "prompt_audit": audit.to_dict(),
+            }
+            if (set(raw) != set(expected) | {"response_payload"}
+                    or any(canonical_hash(raw.get(key)) != canonical_hash(value)
+                           for key, value in expected.items())):
+                raise ResearchCallCacheError("repair refusal archive binding changed")
+            payload = copy.deepcopy(raw["response_payload"])
+            if canonical_hash(payload) != audit.response_sha256:
+                raise ResearchCallCacheError("repair refusal response hash changed")
+            try:
+                parsed = response_type.from_dict(ResearchEngine._decode_payload(payload))
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ResearchCallCacheError("repair refusal response is malformed") from exc
+            if parsed.canonical_fingerprint != audit.parsed_response_sha256:
+                raise ResearchCallCacheError("repair refusal typed identity changed")
+            return ResearchProviderResponse(
+                payload=payload, provider_call_id=audit.provider_call_id, model=audit.model,
+                usage=dict(audit.usage), metadata=dict(audit.provider_metadata),
+            ), audit
+        return None
+
     def terminal_failure(
         self,
         request: ResearchRequest,
@@ -377,8 +497,9 @@ class SQLiteResearchCallCache(PromptAuditSink):
         if raw_audit is None:
             # The process may have died after crossing the transport boundary.
             # Treat the unknown attempt as consumed rather than issuing an
-            # unbounded duplicate request after restart.
-            return True
+            # unbounded duplicate request after restart, unless the provider's
+            # answers are known to survive that.
+            return self.unaudited_attempts_are_consumed
         try:
             audit = PromptAuditRecord.from_dict(raw_audit)
         except (KeyError, TypeError, ValueError) as exc:
@@ -389,7 +510,7 @@ class SQLiteResearchCallCache(PromptAuditSink):
             raise ResearchCallCacheError(
                 "research attempt prompt audit has the wrong identity"
             )
-        if _is_plan_validation_failure(audit) or _is_synthesis_validation_failure(audit):
+        if _is_typed_refusal(audit):
             binding = attempt["request_binding"]
             expected = {
                 "role": audit.role.value,
@@ -736,9 +857,7 @@ class SQLiteResearchCallCache(PromptAuditSink):
             or audit.parsed_response_sha256
             != parsed_response.canonical_fingerprint
             or (audit.validation_error is not None
-                and (validated or not (
-                    _is_plan_validation_failure(audit) or _is_synthesis_validation_failure(audit)
-                )))
+                and (validated or not _is_typed_refusal(audit)))
         ):
             raise ResearchCallCacheError(
                 "only a locally validated response can enter the research cache"

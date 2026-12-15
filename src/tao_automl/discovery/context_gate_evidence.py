@@ -326,6 +326,11 @@ class _Resolver:
             kind = EvidenceKind.PRIOR_EXPERIMENT
             body, packet_reference = self._prior_proposal_body(reference, context)
             dependencies = (packet_reference,)
+        elif any(isinstance(item, Mapping) and item.get("record_id") == reference
+                 for item in context.get("research_evidence_packet", {}).get("expectation_ledger", ())):
+            kind = EvidenceKind.PRIOR_EXPERIMENT
+            body, packet_reference = self._expectation_record_body(reference, context)
+            dependencies = (packet_reference,)
         else:
             kind = EvidenceKind.PRIOR_EXPERIMENT
             body, owner_audit, owner_context = self._finding_body(reference, receiving_audit, context)
@@ -390,6 +395,24 @@ class _Resolver:
         if reference != "research_evidence_packet:" + canonical_hash(body) or canonical_hash(exposed) != canonical_hash(body):
             raise ContextEvidenceAuthorityError("cited packet differs from the exact committed prompt projection")
         return body
+
+    def _expectation_record_body(self, reference, context):
+        """Bind a cited prediction-versus-measurement record to its committed packet.
+
+        The record is controller-computed and lives only inside the packet, so
+        its authority is the packet's: the exact committed projection that was
+        physically exposed to the citing role.
+        """
+        exposed_packet = context.get("research_evidence_packet")
+        if not isinstance(exposed_packet, Mapping):
+            raise ContextEvidenceAuthorityError("expectation record lacks its visible immediate-prior packet")
+        packet_reference = "research_evidence_packet:" + canonical_hash(exposed_packet)
+        packet = self._packet_body(packet_reference, context)
+        records = [item for item in packet.get("expectation_ledger", ())
+                   if isinstance(item, Mapping) and item.get("record_id") == reference]
+        if len(records) != 1:
+            raise ContextEvidenceAuthorityError("expectation record is absent from the immediate-prior packet")
+        return {"expectation_record": dict(records[0])}, packet_reference
 
     def _prior_proposal_body(self, reference, context):
         """Bind only the visible historical summary to its immutable lineage."""

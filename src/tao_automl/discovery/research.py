@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import contextlib
 import datetime as dt
+import hashlib
 import json
 import math
 import re
@@ -23,7 +24,7 @@ from enum import Enum
 from fractions import Fraction
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Protocol, TypeVar, get_args, get_origin, get_type_hints
+from typing import Any, ClassVar, Protocol, TypeVar, get_args, get_origin, get_type_hints
 
 from tao_automl.brain.llm_client import (
     LLM_TRANSPORT_FRAMING_TOKEN_BOUND,
@@ -35,6 +36,9 @@ from tao_automl.brain.llm_client import (
 from .adapter import AdapterError, CommandTrainerAdapter
 from .compatibility import CompositionCandidate, combine_resource_profiles
 from .config_extensions import resolve_recipe_parameter_extensions
+from .evidence_coverage import source_evidence_coverage
+from .expectations import open_leads, unexpected_records
+from .patch_precheck import PatchCheckUnavailable, patched_source_texts, source_patch_problems
 from .input_provenance import final_origin_identifiers, origin_text_is_ambiguous, project_input_origins
 from .evidence import (
     EvidenceLeakageError,
@@ -67,7 +71,12 @@ from .leakage import (
     mapping_has_nested_envelope_test_scope,
     normalize_structured_key,
 )
-from .research_prompts import build_system_prompt, build_user_prompt
+from .research_prompts import (
+    EXPLORATION_METHOD,
+    GROUNDING_CRITERION_DESCRIPTION,
+    build_system_prompt,
+    build_user_prompt,
+)
 from .research_hypotheses import (
     HypothesisCritiqueDecision, HypothesisRecord,
     HypothesisResolution, HypothesisResolutionDecision, HypothesisResolutionRecord, ResearchHypothesis,
@@ -96,11 +105,16 @@ from .schema import (
     MaturityLevel,
     NewFileOperation,
     NON_BASELINE_SEARCH_SPACE_REQUIRED,
+    PredictedEffect,
+    SettledChoice,
+    VariationScope,
     ProblemSpec,
     ProposalStatus,
+    ResearchIntent,
     ResourceProfile,
     ResearchEvidencePacket,
     ResearchProposal,
+    effective_research_intent,
     SearchParameter,
     SearchParameterOverride,
     SchemaValidationError,
@@ -162,6 +176,22 @@ class ResearchPlanValidationError(ResearchResponseValidationError):
 
 class ResearchSynthesisValidationError(ResearchResponseValidationError):
     """A safe typed synthesizer response failed its allocated envelope."""
+
+
+class ResearchRepairValidationError(ResearchResponseValidationError):
+    """A safe typed proposing response carried a defect its author can correct.
+
+    Raised only while the author may still answer again. The refused response
+    is otherwise valid and is retained: if no later answer is valid, it is
+    accepted as it is and judged downstream, exactly as it would have been
+    without the check. The message is controller-authored; it quotes nothing
+    from the response.
+    """
+
+    def __init__(self, message: str, *, output: StrictSchema | None = None) -> None:
+        """Retain the exact typed response for the fallback."""
+        super().__init__(message)
+        self.output = output
 
 
 class _LeakageDiagnosticRule(str, Enum):
@@ -246,6 +276,7 @@ class ResearchRole(str, Enum):
     TASK_SPECIALIST_RESEARCHER = "task_specialist_researcher"
     LITERATURE_AND_EVIDENCE_RESEARCHER = "literature_and_evidence_researcher"
     SYSTEMS_AND_DEPLOYMENT_RESEARCHER = "systems_and_deployment_researcher"
+    EXPLORATORY_RESEARCHER = "exploratory_researcher"
     SCIENTIFIC_CRITIC = "scientific_critic"
     IMPLEMENTATION_PLANNER = "implementation_planner"
     EXPERIMENT_RESULT_ANALYST = "experiment_result_analyst"
@@ -261,6 +292,9 @@ INVESTIGATION_ROLES: tuple[ResearchRole, ...] = (
     ResearchRole.TASK_SPECIALIST_RESEARCHER,
     ResearchRole.LITERATURE_AND_EVIDENCE_RESEARCHER,
     ResearchRole.SYSTEMS_AND_DEPLOYMENT_RESEARCHER,
+    # Runs last: it reads every earlier investigator's ideas and works where
+    # none of them went, without needing an observed failure to start from.
+    ResearchRole.EXPLORATORY_RESEARCHER,
 )
 
 
@@ -271,26 +305,95 @@ class GenerationCategory(str, Enum):
     ADDRESS_REMAINING_FAILURE_MODES = "address_remaining_failure_modes"
     COMPOSE_COMPLEMENTARY_WINNERS = "compose_complementary_winners"
     HIGH_NOVELTY_CHALLENGERS = "high_novelty_challengers"
+    # Available only when the prior packet's expectation ledger holds a result
+    # that left its predicted interval; otherwise its slots are redistributed.
+    FOLLOW_UP_UNEXPECTED_RESULTS = "follow_up_unexpected_results"
 
 
 @dataclass(frozen=True, slots=True)
 class GenerationAllocation(StrictSchema):
-    """Configurable shares on a restart-stable, non-starving slot schedule."""
+    """Configurable shares on a restart-stable, non-starving slot schedule.
+
+    The four scheduled categories share every wave and sum to one.
+    ``follow_up_unexpected_results`` is a separate reserve: a share of a wave
+    that is handed to follow-ups only when the previous generation produced a
+    lead (see :func:`tao_automl.discovery.expectations.open_leads`). ``None``
+    selects :data:`DEFAULT_FOLLOW_UP_RESERVE` and is not serialized, so a
+    configuration that never mentions the reserve has the same identity as one
+    written before the reserve existed.
+    """
 
     refine_successful_mechanisms: float = 0.35
     address_remaining_failure_modes: float = 0.30
     compose_complementary_winners: float = 0.25
     high_novelty_challengers: float = 0.10
+    follow_up_unexpected_results: float | None = field(
+        default=None, metadata={"omit_empty_for_compatibility": True},
+    )
+
+    MAXIMUM_FOLLOW_UP_RESERVE: ClassVar[float] = 0.5
+    # Smallest wave that always keeps one slot for an experiment no failure
+    # asks for. A small share would otherwise schedule none for several waves.
+    MINIMUM_WAVE_FOR_EXPLORATION: ClassVar[int] = 4
 
     def __post_init__(self) -> None:
-        """Require finite nonnegative shares whose sum is exactly one."""
-        values = tuple(getattr(self, field.name) for field in fields(self))
+        """Require finite nonnegative shares; the scheduled ones sum to one."""
+        if (isinstance(self.follow_up_unexpected_results, (int, float))
+                and not isinstance(self.follow_up_unexpected_results, bool)
+                and self.follow_up_unexpected_results == DEFAULT_FOLLOW_UP_RESERVE):
+            # Writing the default explicitly is the same configuration as not
+            # writing it, and must have the same identity.
+            object.__setattr__(self, "follow_up_unexpected_results", None)
+        scheduled = tuple(getattr(self, category.value) for category in self.scheduled_categories())
+        values = (*scheduled, self.follow_up_share)
         if any(not isinstance(value, (int, float)) or isinstance(value, bool) for value in values):
             raise SchemaValidationError("generation allocation values must be numbers")
         if any(not math.isfinite(float(value)) or value < 0 for value in values):
             raise SchemaValidationError("generation allocation values must be finite and non-negative")
-        if not math.isclose(sum(values), 1.0, rel_tol=0.0, abs_tol=1e-9):
-            raise SchemaValidationError("generation allocation values must sum to 1.0")
+        if not math.isclose(sum(scheduled), 1.0, rel_tol=0.0, abs_tol=1e-9):
+            raise SchemaValidationError(
+                "generation allocation values other than the follow-up reserve must sum to 1.0"
+            )
+        if self.follow_up_share > self.MAXIMUM_FOLLOW_UP_RESERVE:
+            raise SchemaValidationError(
+                "follow_up_unexpected_results reserve must not exceed "
+                f"{self.MAXIMUM_FOLLOW_UP_RESERVE}"
+            )
+
+    @staticmethod
+    def scheduled_categories() -> tuple[GenerationCategory, ...]:
+        """Return the categories that share every wave, in schedule order."""
+        return tuple(
+            category for category in GenerationCategory
+            if category is not GenerationCategory.FOLLOW_UP_UNEXPECTED_RESULTS
+        )
+
+    @property
+    def follow_up_share(self) -> float:
+        """Return the configured follow-up reserve share, resolving the default."""
+        return (
+            DEFAULT_FOLLOW_UP_RESERVE if self.follow_up_unexpected_results is None
+            else self.follow_up_unexpected_results
+        )
+
+    def share(self, category: GenerationCategory) -> float:
+        """Return one category's configured share."""
+        if category is GenerationCategory.FOLLOW_UP_UNEXPECTED_RESULTS:
+            return self.follow_up_share
+        return getattr(self, category.value)
+
+    def follow_up_reserve(self, total: int) -> int:
+        """Return the slots handed to follow-ups when there is a lead to follow.
+
+        The share is rounded to the nearest slot, to at least one slot, and
+        never to more than ``MAXIMUM_FOLLOW_UP_RESERVE`` of the wave rounded
+        down. A wave of one slot therefore reserves nothing.
+        """
+        if total <= 0 or self.follow_up_share <= 0:
+            return 0
+        share = Fraction(str(self.follow_up_share))
+        ceiling = int(total * Fraction(str(self.MAXIMUM_FOLLOW_UP_RESERVE)))
+        return min(ceiling, max(1, int(total * share + Fraction(1, 2))))
 
     def counts(
         self,
@@ -298,6 +401,7 @@ class GenerationAllocation(StrictSchema):
         *,
         generation_number: int = 1,
         unavailable: Sequence[GenerationCategory] = (),
+        reserve_follow_up: bool = False,
     ) -> Mapping[GenerationCategory, int]:
         """Allocate one generation's slots without resetting fractional shares.
 
@@ -312,16 +416,31 @@ class GenerationAllocation(StrictSchema):
         Prefix arithmetic takes at most three tie/next-event selections, not a
         replay of prior generations. Decimal fractions avoid float tie drift.
         No eligible positive weight means zero slots, never an enabled fallback.
+
+        A wave of ``MINIMUM_WAVE_FOR_EXPLORATION`` or more slots whose schedule
+        holds no high-novelty slot gives it one, provided that category's share
+        is positive and it is not listed as unavailable. Exploration then never
+        disappears from a campaign merely because its share is small and the
+        campaign is short.
+
+        With ``reserve_follow_up`` the follow-up reserve is carved out of this
+        wave after the schedule is computed. Both adjustments take one slot at
+        a time from the category that holds the most slots relative to its
+        share in this wave (the later category on a tie), so a category with a
+        large share is not the one that always pays. The schedule itself, and
+        so every other generation's window, is unchanged by whether a slot was
+        moved or a reserve was taken.
         """
         if isinstance(total, bool) or not isinstance(total, int) or total < 0:
             raise ValueError("total proposal count must be a non-negative integer")
         if (isinstance(generation_number, bool) or not isinstance(generation_number, int)
                 or generation_number < 1):
             raise ValueError("generation_number must be a positive integer")
-        ordered = tuple(GenerationCategory)
+        follow_up = GenerationCategory.FOLLOW_UP_UNEXPECTED_RESULTS
+        ordered = self.scheduled_categories()
         if any(not isinstance(category, GenerationCategory) for category in unavailable):
             raise ValueError("unavailable categories must be typed GenerationCategory values")
-        excluded = frozenset(unavailable)
+        excluded = frozenset(unavailable) - {follow_up}
         ratios = {
             category: Fraction(str(getattr(self, category.value)))
             for category in ordered if getattr(self, category.value) > 0
@@ -351,7 +470,38 @@ class GenerationAllocation(StrictSchema):
             before, after = prefix(offset, eligible), prefix(offset + displaced, eligible)
             for category in eligible:
                 result[category] += after[category] - before[category]
-        return MappingProxyType(result)
+        novelty = GenerationCategory.HIGH_NOVELTY_CHALLENGERS
+        keeps_exploring = (
+            total >= self.MINIMUM_WAVE_FOR_EXPLORATION and novelty in ratios
+            and novelty not in excluded
+        )
+
+        def donor() -> GenerationCategory | None:
+            # The wave's guaranteed exploratory slot is never the one given up.
+            holders = [
+                category for category in ordered
+                if result[category] > (1 if keeps_exploring and category is novelty else 0)
+            ]
+            if not holders:
+                return None
+            return max(holders, key=lambda category: (
+                result[category] / ratios[category], ordered.index(category)))
+
+        if keeps_exploring and result[novelty] == 0:
+            source = donor()
+            if source is not None:
+                result[source] -= 1
+                result[novelty] = 1
+        reserved = 0
+        if reserve_follow_up and follow_up not in unavailable:
+            for _ in range(self.follow_up_reserve(total)):
+                source = donor()
+                if source is None:
+                    break
+                result[source] -= 1
+                reserved += 1
+        result[follow_up] = reserved
+        return MappingProxyType({category: result[category] for category in GenerationCategory})
 
     def lineage_count_scenarios(
         self,
@@ -360,36 +510,54 @@ class GenerationAllocation(StrictSchema):
         generation_number: int,
         parent_recipes_available: bool | None = None,
         composition_candidates_available: bool | None = None,
+        unexpected_results_available: bool | None = None,
     ) -> tuple[Mapping[GenerationCategory, int], ...]:
         """Enumerate feasible lineage states for shared dispatch upper bounds.
 
         A graph-authorized composition implies authenticated parents. Unknown
         future lineage is a union of these states, not an all-parents-present
         assumption: redistribution can activate a different category/call.
+        Whether a later wave has a lead to follow is equally unknown in
+        advance, so both states are enumerated unless it is given.
         """
         if any(value is not None and not isinstance(value, bool) for value in (
             parent_recipes_available, composition_candidates_available,
+            unexpected_results_available,
         )):
             raise ValueError("lineage availability must be boolean or unknown")
         scenarios: list[Mapping[GenerationCategory, int]] = []
+        matched_lineage = False
         for parents, compositions in ((False, False), (True, False), (True, True)):
             if parent_recipes_available is not None and parents != parent_recipes_available:
                 continue
             if composition_candidates_available is not None and compositions != composition_candidates_available:
                 continue
-            unavailable = tuple(category for category, available in (
-                (GenerationCategory.REFINE_SUCCESSFUL_MECHANISMS, parents),
-                (GenerationCategory.COMPOSE_COMPLEMENTARY_WINNERS, compositions),
-            ) if not available)
-            counts = self.counts(total, generation_number=generation_number, unavailable=unavailable)
-            if counts not in scenarios:
-                scenarios.append(counts)
-        if not scenarios:
+            matched_lineage = True
+            for unexpected in (False, True):
+                if unexpected_results_available is not None and unexpected != unexpected_results_available:
+                    continue
+                unavailable = tuple(category for category, available in (
+                    (GenerationCategory.REFINE_SUCCESSFUL_MECHANISMS, parents),
+                    (GenerationCategory.COMPOSE_COMPLEMENTARY_WINNERS, compositions),
+                ) if not available)
+                counts = self.counts(
+                    total, generation_number=generation_number, unavailable=unavailable,
+                    reserve_follow_up=unexpected,
+                )
+                if counts not in scenarios:
+                    scenarios.append(counts)
+        if not matched_lineage:
             raise ValueError("composition availability requires authenticated parents")
         return tuple(scenarios)
 
 
+# Share of a wave handed to follow-ups of a lead when the configuration does
+# not set one.
+DEFAULT_FOLLOW_UP_RESERVE = 0.15
+
 DEFAULT_GENERATION_ALLOCATION = GenerationAllocation()
+
+_ROLES_ADDED_AFTER_PROTOCOL_48 = frozenset({ResearchRole.EXPLORATORY_RESEARCHER})
 
 # Provider schemas and the local decoder share these finite envelope limits.
 # Source patches remain large enough for focused trainer changes, while the
@@ -1896,6 +2064,32 @@ class LLMClientResearchProvider:
             {"role": "user", "content": request.user_prompt},
         ]
 
+    def note_retry_reason(self, request: ResearchRequest, reason: str) -> None:
+        """Remember why the previous answer to this request was refused.
+
+        The engine calls this only with its own controller-authored text. The
+        next transport of the same request appends it, so a retry is a
+        correction and not a blind resample; the request itself, and so its
+        identity in the durable cache, is unchanged.
+        """
+        self._retry_reasons = {research_request_fingerprint(request): str(reason)[:2000]}
+
+    def _messages_for(self, request: ResearchRequest, *, consume: bool = True) -> list[dict[str, str]]:
+        messages = self._messages(request)
+        pending = getattr(self, "_retry_reasons", {})
+        fingerprint = research_request_fingerprint(request)
+        reason = pending.pop(fingerprint, None) if consume else pending.get(fingerprint)
+        if reason:
+            messages.append({
+                "role": "user",
+                "content": (
+                    "Your previous answer to this same request was refused by a deterministic "
+                    "check for this reason: " + reason + " Return the complete answer again "
+                    "with that corrected and everything else unchanged."
+                ),
+            })
+        return messages
+
     def _transport_options(self, request: ResearchRequest) -> dict[str, Any]:
         """Return request options shared by preflight and physical transport."""
         options: dict[str, Any] = {
@@ -1921,7 +2115,7 @@ class LLMClientResearchProvider:
             "repair_json": True,
         }
         response = self.client.chat(
-            self._messages(request),
+            self._messages_for(request),
             **chat_kwargs,
         )
         if not response.ok:
@@ -1962,7 +2156,7 @@ class LLMClientResearchProvider:
         """Return a conservative bound for prompt, framing, and completion."""
         self._assert_configuration_unchanged()
         return self.client.maximum_request_tokens(
-            self._messages(request),
+            self._messages_for(request, consume=False),
             **self._transport_options(request),
         )
 
@@ -2105,6 +2299,12 @@ _ROLE_EVIDENCE_ALLOWLISTS: dict[ResearchRole, frozenset[str]] = {
         "external_literature", "internal_search", "user_document", "baseline",
         "metric_report", "failure_slice_report",
     }),
+    ResearchRole.EXPLORATORY_RESEARCHER: frozenset({
+        "repository_source", "repository_documentation", "trainer_configuration",
+        "trainer_schema", "baseline", "prior_experiment", "metric_report",
+        "failure_slice_report", "dataset_contract", "evaluator_contract",
+        "user_document", "external_literature", "internal_search",
+    }),
     ResearchRole.SCIENTIFIC_CRITIC: frozenset({
         "problem_contract", "dataset_contract", "evaluator_contract", "repository_source",
         "repository_documentation", "trainer_configuration", "trainer_schema", "baseline",
@@ -2167,6 +2367,12 @@ _PROBLEM_FIELDS: dict[ResearchRole, tuple[str, ...]] = {
         "training_constraints", "deployment_constraints", "hardware_limits",
         "global_compute_budget", "maximum_maturity_level",
     ),
+    ResearchRole.EXPLORATORY_RESEARCHER: (
+        "problem_id", "task_description", "modalities", "trainer", "repository",
+        "base_configuration", "primary_metric", "secondary_metrics", "dataset",
+        "known_baseline", "solution_constraints", "training_constraints",
+        "comparison_protocol",
+    ),
     ResearchRole.EXPERIMENT_RESULT_ANALYST: (
         "problem_id", "task_description", "primary_metric", "secondary_metrics",
         "known_baseline", "target_improvement", "training_constraints", "deployment_constraints",
@@ -2211,6 +2417,12 @@ _ADAPTER_FIELDS: dict[ResearchRole, tuple[str, ...]] = {
         "smoke_command", "checkpoint_policy", "relevant_source_files", "plugin_locations",
         "default_resource_profile", "capabilities", "training_budget_config_paths",
         "operational_contract",
+    ),
+    ResearchRole.EXPLORATORY_RESEARCHER: (
+        "source_revision", "base_config", "schema_paths", "relevant_source_files",
+        "dataset_fingerprint_inputs", "metric_parser", "checkpoint_policy",
+        "model_identity", "default_resource_profile", "capabilities",
+        "training_budget_config_paths", "operational_contract",
     ),
     ResearchRole.EXPERIMENT_RESULT_ANALYST: (
         "source_revision", "model_fingerprint", "metric_parser", "checkpoint_policy",
@@ -2341,6 +2553,17 @@ _VAGUE_EXACT = frozenset({
 _ResponseT = TypeVar("_ResponseT", bound=StrictSchema)
 
 
+def _validators_in_turn(
+    base: Callable[[Any], None] | None, repair: Callable[[Any], None],
+) -> Callable[[Any], None]:
+    """Return one validator that runs the response validator, then the repair check."""
+    def validate(parsed: Any) -> None:
+        if base is not None:
+            base(parsed)
+        repair(parsed)
+    return validate
+
+
 def _fair_initial_proposal_limit(
     proposals_by_role: Sequence[
         tuple[ResearchRole, Sequence[ResearchProposal]]
@@ -2389,36 +2612,128 @@ def _fair_initial_proposal_limit(
     return selected, overflow
 
 
+def exploration_slot_bounds(
+    proposal_count: int, floor_fraction: float, cap_fraction: float,
+) -> tuple[int, int]:
+    """Return the (reserved, maximum) exploratory slots of a bounded wave.
+
+    A positive floor reserves at least one slot once the wave has two, so a
+    small wave cannot round exploration away; the cap is never below the floor.
+    """
+    if proposal_count <= 0:
+        return 0, 0
+    floor = 0
+    if floor_fraction > 0 and proposal_count >= 2:
+        floor = max(1, math.ceil(Fraction(str(floor_fraction)) * proposal_count))
+    cap = max(floor, math.floor(Fraction(str(cap_fraction)) * proposal_count))
+    return min(floor, proposal_count), min(cap, proposal_count)
+
+
 def _diverse_initial_proposal_limit(
     proposals: Sequence[ResearchProposal], proposal_count: int,
+    *, exploration_floor: int = 0, exploration_cap: int | None = None,
+    reserved_first: frozenset[str] = frozenset(),
 ) -> tuple[list[ResearchProposal], list[ResearchProposal]]:
-    """Use scarce critique slots across declared surfaces, retaining fair ties.
+    """Use scarce critique slots across kinds of experiment, retaining fair ties.
 
     Input has already passed deterministic validation/deduplication and is in
     fair role-round-robin order. Keep its first candidate, then prefer a
-    candidate introducing an unrepresented top-level surface. This is a binary
+    candidate of a kind no selected candidate has: the pair of what it changes
+    and how that change varies, as the proposal declares them for the coverage
+    table. Where no remaining candidate brings a new kind, prefer one
+    introducing an unrepresented top-level surface. Each is a binary
     preference, not a reward for claiming many tags. Ties keep the original
-    order. Declared surfaces guide breadth only: they grant no source authority,
+    order. Declarations guide breadth only: they grant no source authority,
     scientific acceptance, compilation permission, or runtime budget.
+
+    The kind comes first because surfaces can say nothing. A trainer that
+    binds a recipe's own parameters to several surfaces makes every recipe
+    with such a parameter declare all of them, whatever it changes. The
+    surfaces of a wave are then identical, and without the kind the slots
+    would go to the first roles in the order: three experiments on one
+    choice admitted, the only one on another cut. A candidate that declares
+    no kind, or half of one, is placed by its surfaces, as before.
+
+    Both preferences work inside the exploration reserve and cap described
+    below and never past them. Between the two bounds they serve
+    failure-driven and exploratory candidates alike: an exploratory candidate
+    of a new kind is taken before a failure-driven one whose kind is already
+    admitted, up to the cap.
+
+    Experiments that no observed failure asks for come last in role order and
+    would otherwise be the first cut. ``exploration_floor`` reserves that many
+    slots for them when such candidates exist. ``exploration_cap`` bounds how
+    many may displace a failure-driven candidate: once it is reached, further
+    exploratory candidates wait until no failure-driven candidate remains, and
+    then take whatever slots are still empty. The cap therefore never leaves a
+    slot unused and never applies when the wave is not oversubscribed. With a
+    floor and a cap of zero, exploratory candidates enter only the slots that
+    failure-driven candidates leave empty. Neither bound changes what the
+    independent critic must still decide.
+
+    ``reserved_first`` names the proposals of the role whose only job is
+    exploration. The reserved slots go to them before any other exploratory
+    candidate. On a baseline with no observed failure every role declares an
+    exploratory intent, and the reserve would otherwise be spent on the first
+    roles in the order, cutting exactly the probes it exists for.
     """
     remaining = list(proposals)
     if len(remaining) <= proposal_count:
         return remaining, []
     selected: list[ResearchProposal] = []
     covered: set[str] = set()
+    covered_kinds: set[tuple[str, str]] = set()
 
     def surfaces(proposal: ResearchProposal) -> set[str]:
         return {surface.split('/', 1)[0] for surface in proposal.changed_surfaces}
 
-    while remaining and len(selected) < proposal_count:
-        index = 0
-        if selected:
-            index = next((position for position, item in enumerate(remaining)
-                          if surfaces(item) - covered), 0)
+    def kind(proposal: ResearchProposal) -> tuple[str, str] | None:
+        if proposal.changed_choice is None or proposal.variation_scope is None:
+            return None
+        return proposal.changed_choice.value, proposal.variation_scope.value
+
+    def new_kind(proposal: ResearchProposal) -> bool:
+        declared = kind(proposal)
+        return declared is not None and declared not in covered_kinds
+
+    def exploratory(proposal: ResearchProposal) -> bool:
+        return effective_research_intent(proposal.research_intent).is_exploratory
+
+    def admit(index: int) -> None:
         candidate = remaining.pop(index)
         selected.append(candidate)
         covered.update(surfaces(candidate))
-    return selected, remaining
+        declared = kind(candidate)
+        if declared is not None:
+            covered_kinds.add(declared)
+
+    admitted = 0
+    explorers = [item for item in remaining if exploratory(item)]
+    explorers.sort(key=lambda item: item.proposal_id not in reserved_first)
+    for candidate in explorers[:max(0, exploration_floor)]:
+        if len(selected) >= proposal_count:
+            break
+        admit(remaining.index(candidate))
+        admitted += 1
+    while remaining and len(selected) < proposal_count:
+        eligible = [
+            position for position, item in enumerate(remaining)
+            if exploration_cap is None or not exploratory(item) or admitted < exploration_cap
+        ]
+        if not eligible:
+            # Only exploratory candidates remain and the cap is reached: the
+            # cap protects failure-driven candidates, not empty slots.
+            eligible = list(range(len(remaining)))
+        index = eligible[0]
+        if selected:
+            index = next(
+                (position for position in eligible if new_kind(remaining[position])),
+                next((position for position in eligible
+                      if surfaces(remaining[position]) - covered), eligible[0]),
+            )
+        admitted += exploratory(remaining[index])
+        admit(index)
+    return selected, list(remaining)
 
 
 def _qualify_cross_invocation_proposal_ids(occurrences, prior_proposals):
@@ -2543,7 +2858,48 @@ def _reconcile_generation_proposal_ids(
 class ResearchEngine:
     """Run typed research calls and enforce deterministic scientific policy."""
 
-    DURABLE_RESEARCH_PROTOCOL_VERSION = 48
+    # 49: declared research intent, typed predictions, the expectation ledger,
+    # the exploratory investigator and the follow-up allocation.
+    # 50: ledger judged against measured baseline noise; leads that expire after
+    # one generation; the released four-category shares; exploration method in
+    # the high-novelty allocation; grounding criterion described to the critic.
+    # 51: leads decided by replication under the baseline repeats' seeds and
+    # against the incumbent; a refused patch keeps its response as a fallback.
+    # 52: the base digest of a source change is explained to the roles, and a
+    # missing one on an extension consumer is a correctable defect.
+    # 53: a refinement is shown the text and digest of each file its parent
+    # changed, after those changes, so it can change that file further.
+    # 54: that text is bounded and never silently left out; a parameter that
+    # an inherited change without a digest would consume is a correctable defect.
+    # 55: every proposal declares which settled choice it changes and how the
+    # change applies; the exploring roles are shown the campaign's coverage.
+    # 56: the first wave's exploration reserve goes to the exploratory
+    # investigator's own proposals before other exploratory candidates.
+    # 57: the surfaces a recipe parameter binds are stated to the roles, and a
+    # proposal that omits one is a correctable defect; so is a refinement that
+    # does not carry its parent recipe exactly.
+    # 58: the analyst is told how the replication count and the temporary-loss
+    # flag are decided.
+    # 59: coverage counts a proposal by label and content; correction checks
+    # run without source text and only where a parent view was shown.
+    # 60: a proposal whose cited source records do not cover what it changes
+    # is a correctable defect, by the rule the feasibility gate holds; a
+    # recipe's first screening trial is its configuration as stated.
+    # 61: that correction names only records the call's prompt carried and
+    # only defects the role can correct; a stated first trial never fails a
+    # screening, and a recipe stated at the measured baseline keeps a draw.
+    # 62: the correction is raised only when the shown records can cover the
+    # whole shortfall; a hand-over point the sampler cannot reproduce is
+    # issued as stated.
+    # 63: the roles are told that screening measures a recipe at its stated
+    # values first, and to state values at which the change is in effect.
+    # 64: an oversubscribed first wave spends its slots across declared kinds
+    # of experiment before declared surfaces.
+    # 65: the roles are told that the stated value of a parameter a recipe
+    # adds is its declared default.
+    # 66: the description of the kind declaration no longer says that nothing
+    # reads it.
+    DURABLE_RESEARCH_PROTOCOL_VERSION = 66
     MAX_VALIDATION_RETRIES = 2
 
     def __init__(
@@ -2569,8 +2925,23 @@ class ResearchEngine:
             EvidenceKind.EXTERNAL_LITERATURE, EvidenceKind.INTERNAL_SEARCH,
         ),
         clock: Callable[[], dt.datetime] | None = None,
+        exploration_floor_fraction: float = 0.25,
+        exploration_cap_fraction: float = 0.5,
     ):
         self.provider = provider
+        for name, value in (
+            ("exploration_floor_fraction", exploration_floor_fraction),
+            ("exploration_cap_fraction", exploration_cap_fraction),
+        ):
+            if (isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not math.isfinite(float(value)) or not 0.0 <= value <= 1.0):
+                raise ValueError(f"{name} must be a number between zero and one")
+        if exploration_floor_fraction > exploration_cap_fraction:
+            raise ValueError("exploration_floor_fraction must not exceed exploration_cap_fraction")
+        # Share of a bounded first wave kept for experiments that no observed
+        # failure asks for, and the most such experiments it may admit.
+        self.exploration_floor_fraction = float(exploration_floor_fraction)
+        self.exploration_cap_fraction = float(exploration_cap_fraction)
         if static_evidence_projection is not None:
             if type(static_evidence_projection) is not StaticEvidenceProjection:
                 raise TypeError("static_evidence_projection must be a typed operator policy")
@@ -2700,6 +3071,12 @@ class ResearchEngine:
         if self.call_cache is not None and self.call_cache is not cache:
             raise ResearchError("research call cache is already configured")
         self.call_cache = cache
+        providers = (self.provider, self.critic_provider, *self.role_providers.values())
+        if all(getattr(item, "interrupted_attempts_consume_nothing", False) for item in providers):
+            try:
+                cache.unaudited_attempts_are_consumed = False
+            except AttributeError:
+                pass
 
     @property
     def research_provider_fingerprint(self) -> str:
@@ -2711,6 +3088,10 @@ class ResearchEngine:
                 else self.role_providers.get(role, self.provider).provider_id
             )
             for role in ResearchRole
+            # A role added after a release is named only when it is routed to
+            # its own provider, so a campaign started before the role existed
+            # keeps the provider identity it was started with.
+            if role not in _ROLES_ADDED_AFTER_PROTOCOL_48 or role in self.role_providers
         }
         return canonical_hash({
             "default_provider_id": self.provider.provider_id,
@@ -2738,6 +3119,7 @@ class ResearchEngine:
             ResearchRole.TASK_SPECIALIST_RESEARCHER: InvestigationOutput,
             ResearchRole.LITERATURE_AND_EVIDENCE_RESEARCHER: InvestigationOutput,
             ResearchRole.SYSTEMS_AND_DEPLOYMENT_RESEARCHER: InvestigationOutput,
+            ResearchRole.EXPLORATORY_RESEARCHER: InvestigationOutput,
             ResearchRole.SCIENTIFIC_CRITIC: CriticOutput,
             ResearchRole.IMPLEMENTATION_PLANNER: PlannerOutput,
             ResearchRole.EXPERIMENT_RESULT_ANALYST: ResultAnalysisOutput,
@@ -2763,6 +3145,11 @@ class ResearchEngine:
                 "policy": "validated-finding-and-hypothesis-questions-remaining-role-capacity-v2",
             },
             "hypotheses_per_role": self.hypotheses_per_role,
+            "research_intent": {
+                "policy": "declared-intent-typed-prediction-and-expectation-ledger-v1",
+                "exploration_floor_fraction": self.exploration_floor_fraction,
+                "exploration_cap_fraction": self.exploration_cap_fraction,
+            },
             "same_wave_idea_digest": {
                 "version": 2, "maximum_records": len(INVESTIGATION_ROLES) * 8,
                 "maximum_proposal_records": _JSON_ARRAY_MAX_ITEMS,
@@ -3969,9 +4356,32 @@ class ResearchEngine:
                 context["requested_proposal_count"] = max(
                     1, math.ceil(proposal_count / len(INVESTIGATION_ROLES))
                 ) if refill_counts is None else refill_counts[role]
+                if role == ResearchRole.EXPLORATORY_RESEARCHER and refill_counts is None:
+                    # The reserve is only real if someone can fill it: let the
+                    # explorer offer as many experiments as the wave reserves.
+                    context["requested_proposal_count"] = max(
+                        context["requested_proposal_count"],
+                        exploration_slot_bounds(
+                            proposal_count, self.exploration_floor_fraction,
+                            self.exploration_cap_fraction,
+                        )[0],
+                    )
+                context["exploration_slots"] = dict(zip(
+                    ("reserved", "maximum"),
+                    exploration_slot_bounds(
+                        proposal_count, self.exploration_floor_fraction,
+                        self.exploration_cap_fraction,
+                    ),
+                ))
                 context["eligible_investigator_count"] = (
                     len(INVESTIGATION_ROLES) if refill_counts is None
                     else sum(value > 0 for value in refill_counts.values())
+                )
+            if role == ResearchRole.EXPLORATORY_RESEARCHER:
+                # Called last, so it sees what the rest of its wave proposed.
+                context["exploration_coverage"] = self._exploration_coverage(
+                    prior_proposals,
+                    [item for _role, group in proposals_by_role for item in group],
                 )
             relevant_upstream = self._upstream_findings(role, findings)
             if relevant_upstream:
@@ -3988,6 +4398,12 @@ class ResearchEngine:
                     evidence,
                     problem=problem,
                     adapter=adapter,
+                    repair_validator=self._source_patch_repair_validator(
+                        evidence, source_refs,
+                        extension_points=adapter.recipe_config_extension_points,
+                        problem_spec=problem,
+                        coverage_adapter=adapter,
+                    ),
                 )
                 self._validate_role_output(output, role, generation_number)
                 self._validate_prompt_visible_references(
@@ -4248,9 +4664,16 @@ class ResearchEngine:
             unavailable.add(GenerationCategory.REFINE_SUCCESSFUL_MECHANISMS)
         if not authoritative_compositions:
             unavailable.add(GenerationCategory.COMPOSE_COMPLEMENTARY_WINNERS)
+        # The reserve exists to pursue a lead of the generation that just ran:
+        # an improvement nobody predicted that exceeds the baseline beyond
+        # noise. With none there is nothing to pursue, and an older lead has
+        # already had its one generation.
+        leads = open_leads(packet.expectation_ledger, packet.generation_number)
+        if not leads:
+            unavailable.add(GenerationCategory.FOLLOW_UP_UNEXPECTED_RESULTS)
         counts = {} if _replenishment_round else allocation.counts(
             proposal_count, generation_number=generation_number,
-            unavailable=tuple(unavailable),
+            unavailable=tuple(unavailable), reserve_follow_up=bool(leads),
         )
         if _replenishment_counts is not None:
             # Preserve the ordered refill-authority checks and their short-circuit behavior.
@@ -4309,21 +4732,87 @@ class ResearchEngine:
                 "generation_category": category.value,
                 "requested_proposal_count": requested,
             })
+            if category == GenerationCategory.FOLLOW_UP_UNEXPECTED_RESULTS:
+                context.update({
+                    "unexpected_results": [record.to_dict() for record in leads],
+                    "follow_up_policy": (
+                        "Each record is a lead from the generation that just ran: a screening "
+                        "result that improved on the baseline, and on any recipe it was derived "
+                        "from, by more than the measured or declared run-to-run noise allows and "
+                        "by more than its own proposal predicted (the record says how that was "
+                        "judged and whether the result was trained again under other seeds). A "
+                        "lead is not a confirmed effect. Every proposal or "
+                        "hypothesis in this allocation must set research_intent to "
+                        "follow_up_unexpected_result, cite the record_id of the lead it pursues in "
+                        "evidence_references, and be designed to tell competing explanations of "
+                        "that result apart: state at least two explanations and what each predicts "
+                        "for this experiment. Choose the design from what would separate those "
+                        "explanations for this result. When noise, or selection among tuned runs, "
+                        "or the tuned parameters themselves could explain it, say which "
+                        "measurement in your experiment addresses that. Register the result you "
+                        "expect given the lead: a follow-up that merely matches the recipe it "
+                        "refines has found nothing new. "
+                        "A follow-up may refine the lead's recipe as its single parent when "
+                        "that recipe appears among the authoritative parents, or stand alone with "
+                        "no parent."
+                    ),
+                })
+            elif category == GenerationCategory.HIGH_NOVELTY_CHALLENGERS:
+                context["exploration_policy"] = (
+                    "This allocation is for experiments that no observed failure asks for. Use "
+                    "research_intent explore_untested_mechanism, challenge_assumption or "
+                    "characterize_response. Prefer what the ledger of prior proposals has never "
+                    "measured on this system over a variation of something already measured."
+                )
+                context["exploration_method"] = EXPLORATION_METHOD
+                # Earlier categories of this wave have already proposed; what
+                # the engine has refused among them will not run.
+                refused = {
+                    (item[0].proposal_id, item[0].content_hash)
+                    for item in proposal_occurrences
+                    if (item[2], item[3]) in local_rejections
+                }
+                context["exploration_coverage"] = self._exploration_coverage(
+                    prior_proposals,
+                    [item for item in candidates
+                     if (item.proposal_id, item.content_hash) not in refused],
+                )
             if category in {
                 GenerationCategory.REFINE_SUCCESSFUL_MECHANISMS,
                 GenerationCategory.COMPOSE_COMPLEMENTARY_WINNERS,
-            }:
+            } or (category == GenerationCategory.FOLLOW_UP_UNEXPECTED_RESULTS and authoritative_parents):
+                source_views = self._source_after_changes(
+                    [item.experiment_plan.source_patch_operations for item in authoritative_parents],
+                    self._exact_source_texts(evidence, source_refs),
+                )
                 context.update({
                     "authoritative_parent_policy": (
                         "Parent recipe IDs must come only from the authoritative "
                         "views below. Preserve every parent configuration mutation, "
                         "source patch, new file, dependency change, test addition, "
-                        "changed surface, and recipe search parameter exactly; add "
-                        "only the evidence-driven integration or refinement delta."
+                        "changed surface, and recipe search parameter exactly (an "
+                        "inherited search parameter may only be narrowed, through "
+                        "search_parameter_overrides); add "
+                        "only the evidence-driven integration or refinement delta. "
+                        "Where a view lists source_after_changes, each entry is a file "
+                        "after that parent's own changes to it: its SHA-256 and, unless "
+                        "the entry says the text is omitted, its exact text. A recipe "
+                        "with one parent may change such a file further with a new source "
+                        "change placed after the parent's: write its diff against that "
+                        "text and set its expected_sha256 to that sha256. A file a parent "
+                        "changed that is not listed there cannot be changed further. A "
+                        "recipe with several parents cannot change a file that two of "
+                        "them changed. Repeat each parent recipe parameter extension "
+                        "exactly, domain and default included: a narrower search range of "
+                        "an inherited parameter is stated in proposed_search_space and "
+                        "search_parameter_overrides only."
                     ),
                     "authoritative_parent_recipes": [
-                        self._parent_recipe_prompt_view(item)
-                        for item in authoritative_parents
+                        {
+                            **self._parent_recipe_prompt_view(item),
+                            **({"source_after_changes": entries} if entries else {}),
+                        }
+                        for item, entries in zip(authoritative_parents, source_views)
                     ],
                 })
             if category == GenerationCategory.COMPOSE_COMPLEMENTARY_WINNERS:
@@ -4365,6 +4854,8 @@ class ResearchEngine:
                 *(set(packet.evidence_record_ids) & safe_evidence_ids),
                 *packet.proposal_ids,
                 *(finding.finding_id for finding in analysis.findings),
+                # A follow-up is asked to cite exactly the record it pursues.
+                *(record.record_id for record in packet.expectation_ledger),
             }
 
             def validate_synthesis(
@@ -4426,6 +4917,22 @@ class ResearchEngine:
                     problem=problem,
                     adapter=adapter,
                     response_validator=validate_synthesis,
+                    repair_validator=self._source_patch_repair_validator(
+                        evidence, source_refs,
+                        inherited_changes=frozenset(
+                            canonical_json(operation)
+                            for item in authoritative_parents
+                            for operation in item.experiment_plan.source_patch_operations
+                        ),
+                        extension_points=adapter.recipe_config_extension_points,
+                        # Only where the role was shown the parents it may refine.
+                        parent_by_id=(
+                            parent_by_id if "authoritative_parent_recipes" in context else None
+                        ),
+                        adapter=adapter,
+                        problem_spec=problem,
+                        coverage_adapter=adapter,
+                    ),
                     request_metadata={
                         "generation_category": category.value,
                         "requested_count": requested,
@@ -4462,6 +4969,15 @@ class ResearchEngine:
                             proposal, category, parent_by_id, adapter,
                             authoritative_parent_sets, used_composition_parent_sets,
                         )
+                        if category == GenerationCategory.FOLLOW_UP_UNEXPECTED_RESULTS:
+                            _validate_follow_up_proposal(proposal, leads)
+                        if (category == GenerationCategory.HIGH_NOVELTY_CHALLENGERS
+                                and proposal.research_intent not in _OPEN_EXPLORATION_INTENTS):
+                            raise ResearchProposalContractError(
+                                "high-novelty allocation requires research_intent "
+                                "explore_untested_mechanism, challenge_assumption or "
+                                "characterize_response"
+                            )
                         if category == GenerationCategory.COMPOSE_COMPLEMENTARY_WINNERS:
                             same_parents = tuple(item for item in prior_compositions
                                                  if set(item.parent_recipe_ids) == set(proposal.parent_recipe_ids))
@@ -4641,7 +5157,27 @@ class ResearchEngine:
             known_evidence_references=known_refs,
             source_evidence_references=source_refs,
             proposal_rejection_reasons=proposal_rejection_reasons,
+            require_declared_intent=True,
+            expectation_record_ids=frozenset(
+                record.record_id
+                for record in unexpected_records(packet.expectation_ledger if packet is not None else ())
+            ),
         )
+        if candidate_roles is not None:
+            # The exploratory investigator exists for experiments no failure
+            # asks for; a failure-driven idea from it belongs to another role.
+            misdirected = [
+                item for item in viable
+                if candidate_roles.get(item.proposal_id) == ResearchRole.EXPLORATORY_RESEARCHER
+                and item.research_intent not in _OPEN_EXPLORATION_INTENTS
+            ]
+            for proposal in misdirected:
+                viable.remove(proposal)
+                rejected.append(_reject_proposal(
+                    proposal,
+                    "the exploratory investigator may propose only explore_untested_mechanism, "
+                    "challenge_assumption or characterize_response experiments",
+                ))
         extension_viable = []
         for proposal in viable:
             try:
@@ -4658,12 +5194,23 @@ class ResearchEngine:
             )
             rejected.extend(repeated_rejections)
         if initial_proposal_limit is not None:
-            viable, overflow = _diverse_initial_proposal_limit(viable, initial_proposal_limit)
+            exploration_floor, exploration_cap = exploration_slot_bounds(
+                initial_proposal_limit, self.exploration_floor_fraction, self.exploration_cap_fraction,
+            )
+            viable, overflow = _diverse_initial_proposal_limit(
+                viable, initial_proposal_limit,
+                exploration_floor=exploration_floor, exploration_cap=exploration_cap,
+                reserved_first=frozenset(
+                    identity for identity, role in (candidate_roles or {}).items()
+                    if role == ResearchRole.EXPLORATORY_RESEARCHER
+                ),
+            )
             for proposal in overflow:
                 role = candidate_roles[proposal.proposal_id]
                 rejected.append(_reject_proposal(
                     proposal, "configured generation proposal limit reached after fair "
-                    f"role round-robin and declared-surface diversification ({role.value})",
+                    "role round-robin, the exploration reserve and cap, and "
+                    f"declared-kind and declared-surface diversification ({role.value})",
                 ))
         scientific_candidates = tuple(item for item in hypothesis_records if item.deterministic_rejection is None)
         if not viable and not scientific_candidates:
@@ -5004,7 +5551,12 @@ class ResearchEngine:
         provider: ResearchProvider | None = None,
         request_metadata: Mapping[str, Any] | None = None,
         response_validator: Callable[[_ResponseT], None] | None = None,
+        repair_validator: Callable[[_ResponseT], None] | None = None,
     ) -> _ResponseT:
+        # ``repair_validator`` reports defects the author can correct by
+        # answering again. It applies only while another answer is permitted;
+        # the last permitted answer, and any replayed answer, is judged by
+        # ``response_validator`` alone and proceeds as it is.
         # Check user-authored prose before retrieval, cache access or transport.
         # Do not run the whole typed context through a generic text filter.
         if problem is not None:
@@ -5110,6 +5662,9 @@ class ResearchEngine:
         safe_context = _redact_secrets(context)
         context_json = canonical_json(safe_context)
         selected_ids = tuple(self._evidence_id(record) for record in selected)
+        if repair_validator is not None and hasattr(repair_validator, "visible_evidence_ids"):
+            # A correction may name only the records this prompt carries.
+            repair_validator.visible_evidence_ids = frozenset(selected_ids)
         context_reference_ids = tuple(
             str(value) for value in context["context_reference_ids"]
         )
@@ -5315,6 +5870,14 @@ class ResearchEngine:
             )
             if self.call_cache is not None else 0
         )
+        refused_getter = getattr(self.call_cache, "replay_repair_refused", None)
+
+        def durable_refusal() -> tuple[ResearchProviderResponse, PromptAuditRecord] | None:
+            if repair_validator is None or not callable(refused_getter) or not prior_attempts:
+                return None
+            return refused_getter(
+                request, provider_id=selected_provider.provider_id, response_type=response_type,
+            )
         if prior_attempts > self.maximum_response_attempts:
             raise ResearchResponseError(
                 "durable research attempts exceed the configured response "
@@ -5338,27 +5901,69 @@ class ResearchEngine:
                         response_validator=response_validator,
                         projection_manifest=projection_manifest,
                     )
+            refused = durable_refusal()
+            if refused is not None:
+                response, audit = refused
+                return self._invoke_attempt(
+                    request, response_type, selected_provider,
+                    validation_attempt=prior_attempts,
+                    provider_response=response, cached_audit=audit,
+                    response_validator=response_validator,
+                    projection_manifest=projection_manifest,
+                )
             raise ResearchResponseValidationError(
                 f"{role.value} exhausted its durable response-validation "
                 "attempts without a valid typed result"
             )
 
+        refused_output: _ResponseT | None = None
         last_validation_error: ResearchResponseValidationError | None = None
+        notify = getattr(selected_provider, "note_retry_reason", None)
+        earlier = durable_refusal()
+        if earlier is not None and callable(notify):
+            # A restart lost the provider's memory of why the earlier answer
+            # was refused; the audit still holds the controller's own words.
+            reason = (earlier[1].validation_error or "").partition(": ")[2]
+            if reason:
+                notify(request, reason)
         for validation_attempt in range(
             prior_attempts + 1, self.maximum_response_attempts + 1
         ):
+            attempt_validator = response_validator
+            if repair_validator is not None and validation_attempt < self.maximum_response_attempts:
+                attempt_validator = _validators_in_turn(response_validator, repair_validator)
             try:
                 return self._invoke_attempt(
                     request,
                     response_type,
                     selected_provider,
                     validation_attempt=validation_attempt,
-                    response_validator=response_validator,
+                    response_validator=attempt_validator,
                     projection_manifest=projection_manifest,
                 )
             except ResearchResponseValidationError as exc:
                 last_validation_error = exc
+                if isinstance(exc, ResearchRepairValidationError) and exc.output is not None:
+                    refused_output = exc.output  # type: ignore[assignment]
+                    if callable(notify):
+                        notify(request, str(exc))
                 if validation_attempt == self.maximum_response_attempts:
+                    if refused_output is not None:
+                        # No later answer was valid. The refused one was valid
+                        # in every respect but the correctable defect, so it
+                        # proceeds as it would have without the check.
+                        return refused_output
+                    if earlier is not None:
+                        # The refusal happened before a restart: the same
+                        # answer, read back from the durable record.
+                        response, audit = earlier
+                        return self._invoke_attempt(
+                            request, response_type, selected_provider,
+                            validation_attempt=validation_attempt,
+                            provider_response=response, cached_audit=audit,
+                            response_validator=response_validator,
+                            projection_manifest=projection_manifest,
+                        )
                     raise
         assert last_validation_error is not None  # pragma: no cover - loop is non-empty
         raise last_validation_error  # pragma: no cover - defensive
@@ -6101,6 +6706,94 @@ class ResearchEngine:
             "content_hash": proposal.content_hash,
             "semantic_hash": proposal.semantic_hash,
             "resulting_operational_contract": proposal.resulting_operational_contract,
+            # What the idea was for and what it predicted, so a later role can
+            # see which directions were never tried and which predictions held.
+            "research_intent": effective_research_intent(proposal.research_intent),
+            "predicted_effect": proposal.predicted_effect,
+            "expected_metric_or_slice_effect": proposal.expected_metric_or_slice_effect,
+            "changed_choice": proposal.changed_choice,
+            "variation_scope": proposal.variation_scope,
+        }
+
+    @staticmethod
+    def _exploration_coverage(
+        prior_proposals: Sequence[ResearchProposal],
+        pending_proposals: Sequence[ResearchProposal] = (),
+    ) -> Mapping[str, Any]:
+        """Count the campaign's experiments by what they change and how the change applies.
+
+        Each role chooses from its own speciality, so a whole kind of
+        experiment can go untried without anyone deciding against it. The table
+        shows the exploring roles what has been tried. It is built only from
+        each proposal's own typed declaration and its status, in the order the
+        ledger holds them; it recommends nothing and checks no declaration.
+
+        ``prior_proposals`` are those of earlier waves (and earlier rounds of
+        this one); ``pending_proposals`` are those made so far in the current
+        wave. A kind counts as tried only through an experiment that was
+        measured or is still pending: one that was rejected, cut or failed
+        leaves it open.
+        """
+        measured_statuses = {ProposalStatus.SCREENED, ProposalStatus.PROMOTED}
+        closed_statuses = {
+            ProposalStatus.REJECTED, ProposalStatus.GATE_FAILED,
+            ProposalStatus.EXPERIMENT_FAILED, ProposalStatus.ARCHIVED,
+        }
+        cells: dict[tuple[str, str], dict[str, int]] = {}
+        # Proposals of one wave are counted before their ids are made unique,
+        # so two roles may use one label for different experiments: the same
+        # record is the one with the same label and the same content.
+        seen: set[tuple[str, str]] = set()
+        undeclared = 0
+        for pending, group in ((False, prior_proposals), (True, pending_proposals)):
+            for proposal in group:
+                identity = (proposal.proposal_id, proposal.content_hash)
+                if identity in seen:
+                    continue
+                seen.add(identity)
+                if proposal.changed_choice is None or proposal.variation_scope is None:
+                    undeclared += 1
+                    continue
+                if not pending and proposal.status in measured_statuses:
+                    state = "measured"
+                elif not pending and proposal.status in closed_statuses:
+                    state = "not_run"
+                else:
+                    state = "pending"
+                cell = cells.setdefault(
+                    (proposal.changed_choice.value, proposal.variation_scope.value),
+                    {"measured": 0, "pending": 0, "not_run": 0},
+                )
+                cell[state] += 1
+        scopes = [item.value for item in VariationScope]
+        choices = [item.value for item in SettledChoice]
+        tried = {key for key, cell in cells.items() if cell["measured"] or cell["pending"]}
+        return {
+            "explanation": (
+                "Experiments of this campaign, sorted by each proposal's own declaration of the "
+                "settled choice it changes and of how the change applies. measured: screened or "
+                "promoted, so a result exists. pending: proposed and not yet decided or run. "
+                "not_run: rejected, cut, or failed without a usable result. The two lists name "
+                "the scopes and the choices that have neither a measured nor a pending "
+                "experiment. Declarations are the proposers' own and are not checked; "
+                "experiments without one are only counted and may belong anywhere. The table "
+                "states what has been tried, not what is worth trying."
+            ),
+            "counted": {
+                choice: {
+                    scope: dict(cells[(choice, scope)])
+                    for scope in scopes if (choice, scope) in cells
+                }
+                for choice in choices if any((choice, scope) in cells for scope in scopes)
+            },
+            "scopes_without_measured_or_pending_experiment": [
+                scope for scope in scopes if not any(key[1] == scope for key in tried)
+            ],
+            "choices_without_measured_or_pending_experiment": [
+                choice for choice in choices
+                if choice != SettledChoice.OTHER.value and not any(key[0] == choice for key in tried)
+            ],
+            "experiments_without_declaration": undeclared,
         }
 
     @staticmethod
@@ -6130,6 +6823,13 @@ class ResearchEngine:
             ResearchRole.SYSTEMS_AND_DEPLOYMENT_RESEARCHER: frozenset({
                 ResearchRole.BASELINE_DIAGNOSTICIAN,
             }),
+            # Diagnoses tell the explorer what is already explained, so it can
+            # spend its capacity on what nobody has measured.
+            ResearchRole.EXPLORATORY_RESEARCHER: frozenset({
+                ResearchRole.BASELINE_DIAGNOSTICIAN,
+                ResearchRole.DATA_AND_LABEL_DIAGNOSTICIAN,
+                ResearchRole.METRIC_AND_LOSS_DIAGNOSTICIAN,
+            }),
         }
         permitted = dependencies.get(role, frozenset())
         return tuple(finding for finding in findings if finding.role in permitted)
@@ -6157,6 +6857,7 @@ class ResearchEngine:
             result.add(self._packet_reference_id(packet, problem, packet_corpus))
             result.update(set(packet.evidence_record_ids) & safe_evidence_ids)
             result.update(packet.proposal_ids)
+            result.update(record.record_id for record in packet.expectation_ledger)
         return frozenset(result)
 
     def selection_safe_evidence_ids(
@@ -6174,6 +6875,319 @@ class ResearchEngine:
                 record, holdout_tokens=holdout_tokens
             ) is None
         )
+
+    def _exact_source_texts(
+        self,
+        evidence: Sequence[EvidenceRecord],
+        source_evidence_ids: frozenset[str],
+    ) -> dict[str, str]:
+        """Map each source file whose evidence record carries its exact bytes to that text."""
+        sources: dict[str, str] = {}
+        for record in evidence:
+            attestation = record.source_attestation
+            if attestation is None or self._evidence_id(record) not in source_evidence_ids:
+                continue
+            text = record.excerpt or ""
+            if hashlib.sha256(text.encode("utf-8")).hexdigest() == attestation.blob_sha256:
+                sources[attestation.relative_path] = text
+        return sources
+
+    # Characters of derived file text one request may carry for all its parents.
+    PARENT_SOURCE_TEXT_BUDGET = 200_000
+
+    @classmethod
+    def _source_after_changes(
+        cls,
+        parent_operations: Sequence[Sequence[SourcePatchOperation]],
+        sources: Mapping[str, str],
+    ) -> list[list[dict[str, str]]]:
+        """State, per parent, the digest and text of each file after that parent's changes.
+
+        A refinement carries its parent's source changes and may add one more
+        to the same file. That further change applies to the parent's result,
+        which no evidence record holds, so the controller derives it here from
+        the supplied file and the parent's own changes. The digest is always
+        stated. The text is stated once per distinct result and within one
+        budget for the whole request, in the order the parents are listed, so
+        the same parents always produce the same views.
+        """
+        remaining = cls.PARENT_SOURCE_TEXT_BUDGET
+        listed: set[str] = set()
+        views: list[list[dict[str, str]]] = []
+        for operations in parent_operations:
+            try:
+                texts = patched_source_texts(operations, sources)
+            except PatchCheckUnavailable as exc:
+                # Leaving the text out would change the request, and with it
+                # the identity a resumed campaign replays its answers by.
+                raise ResearchError(
+                    "the text of a parent recipe's changed files could not be derived because "
+                    "the patch check could not run; resume the campaign to build this request again"
+                ) from exc
+            entries: list[dict[str, str]] = []
+            for path, text in sorted(texts.items()):
+                digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+                entry = {"relative_path": path, "sha256": digest}
+                if digest in listed:
+                    entry["text_omitted"] = "identical to the text listed earlier under this sha256"
+                elif len(text) > remaining:
+                    entry["text_omitted"] = (
+                        "too long to list; it is the supplied file with this parent's source "
+                        "changes applied in order"
+                    )
+                else:
+                    entry["text"] = text
+                    remaining -= len(text)
+                    listed.add(digest)
+                entries.append(entry)
+            views.append(entries)
+        return views
+
+    def _source_patch_repair_validator(
+        self,
+        evidence: Sequence[EvidenceRecord],
+        source_evidence_ids: frozenset[str],
+        *,
+        inherited_changes: frozenset[str] = frozenset(),
+        extension_points: Sequence[Any] = (),
+        parent_by_id: Mapping[str, ParentRecipeEvidence] | None = None,
+        adapter: TrainerAdapterSpec | None = None,
+        problem_spec: ProblemSpec | None = None,
+        coverage_adapter: TrainerAdapterSpec | None = None,
+    ) -> Callable[[InvestigationOutput], None] | None:
+        """Return a check that proposed diffs apply to the source the role was shown.
+
+        Only files whose authenticated evidence record carries their exact
+        bytes are checked. A diff that does not apply is reported to the role
+        with the reason, so it can correct the diff and answer again.
+        ``inherited_changes`` holds the canonical form of every source change
+        of the parents a proposal may carry: the role must repeat those
+        exactly, so it is never asked to alter one. ``extension_points`` are
+        the operator's recipe parameter namespaces: a proposal that adds a
+        parameter under one must declare every surface the operator binds to
+        it, or the compiler refuses the recipe after critique and planning.
+        With ``parent_by_id`` and ``adapter``, a proposal with one parent that
+        does not carry that parent exactly is told what to copy; without this
+        it is rejected before critique with no chance to answer again.
+        With ``problem_spec`` and ``coverage_adapter``, a proposal whose cited
+        source records do not cover what it changes is told which records to
+        add: the feasibility gate holds the same rule (``evidence_coverage``)
+        and would refuse the recipe after critique, planning and compilation.
+        """
+        sources = self._exact_source_texts(evidence, source_evidence_ids)
+        check_coverage = problem_spec is not None and coverage_adapter is not None
+        if (not sources and not extension_points and parent_by_id is None
+                and not check_coverage):
+            return None
+        supplied_sources = tuple(
+            record for record in evidence
+            if record.source_attestation is not None
+            and self._evidence_id(record) in source_evidence_ids
+        )
+        coverage_state: dict[str, Any] = {}
+
+        def coverage_tools() -> tuple[Any, dict[str, list[str]], dict[str, str]] | None:
+            """The authenticated adapter, the supplied records per surface, and per file."""
+            if "tools" not in coverage_state:
+                tools = None
+                try:
+                    source_adapter = CommandTrainerAdapter(coverage_adapter)
+                    by_path = {
+                        record.source_attestation.relative_path: self._evidence_id(record)
+                        for record in supplied_sources
+                    }
+                    on_surface: dict[str, list[str]] = {}
+                    for file_path, surfaces in source_adapter.source_surface_bindings(by_path).items():
+                        for surface in surfaces:
+                            on_surface.setdefault(_normal_surface(surface), []).append(by_path[file_path])
+                    tools = (
+                        source_adapter,
+                        {name: sorted(ids) for name, ids in on_surface.items()},
+                        by_path,
+                    )
+                except (AdapterError, OSError, RuntimeError, TypeError, ValueError):
+                    # The gate remains the authority; nothing can be said here.
+                    tools = None
+                coverage_state["tools"] = tools
+            return coverage_state["tools"]
+
+        def validate(output: InvestigationOutput) -> None:
+            # A recipe carries every source change from the supplied text to its
+            # final text, its single parent's changes included. A composition
+            # of two parents is assembled by the compiler and is not checked.
+            problems = [
+                f"proposal {position + 1} of {len(output.proposals)}, {problem.describe()}"
+                for position, proposal in enumerate(output.proposals)
+                if len(proposal.parent_recipe_ids) <= 1
+                for problem in source_patch_problems(proposal.source_changes, sources)
+            ]
+            for position, proposal in enumerate(output.proposals):
+                consumers = {
+                    path for declaration in proposal.recipe_parameter_extensions
+                    for path in declaration.consumer_files
+                }
+                for index, change in enumerate(proposal.source_changes):
+                    if change.relative_path not in consumers or change.expected_sha256 is not None:
+                        continue
+                    if canonical_json(change) in inherited_changes:
+                        # The parent's change cannot be given a digest now, and
+                        # a consumer's changes must all state one.
+                        problems.append(
+                            f"proposal {position + 1} of {len(output.proposals)}, source change "
+                            f"{index + 1}: this change is carried from a parent recipe and states "
+                            "no expected_sha256, so the file it changes cannot consume a recipe "
+                            "parameter in this proposal; consume the parameter in another file, "
+                            "or make the further change with fixed settings and no new parameter"
+                        )
+                    else:
+                        # Without it the proposal is rejected before critique.
+                        problems.append(
+                            f"proposal {position + 1} of {len(output.proposals)}, source change "
+                            f"{index + 1}: expected_sha256 is required on a change to a file "
+                            "that consumes a recipe parameter; set it to the SHA-256 of the "
+                            "file text the change applies to (for the first change to a file, "
+                            "the blob_sha256 attested on that file's evidence record; for a "
+                            "change placed after a parent recipe's change to the same file, "
+                            "the sha256 listed for that file under source_after_changes in "
+                            "that parent's view)"
+                        )
+            if parent_by_id is not None and adapter is not None:
+                for position, proposal in enumerate(output.proposals):
+                    if (len(proposal.parent_recipe_ids) != 1
+                            or proposal.parent_recipe_ids[0] not in parent_by_id):
+                        # A composition is assembled by the compiler; a parent the
+                        # role was not shown has no view to copy from.
+                        continue
+                    try:
+                        self._validate_proposal_parent_behavior(proposal, parent_by_id, adapter)
+                    except ResearchProposalContractError as exc:
+                        problems.append(
+                            f"proposal {position + 1} of {len(output.proposals)}: "
+                            + parent_preservation_advice(str(exc))
+                        )
+            for position, proposal in enumerate(output.proposals):
+                bound: set[str] = set()
+                for declaration in proposal.recipe_parameter_extensions:
+                    namespace = declaration.parameter.name.rpartition(".")[0]
+                    for point in extension_points:
+                        if point.namespace == namespace:
+                            bound.update(point.changed_surfaces)
+                declared = {_normal_surface(item) for item in proposal.changed_surfaces}
+                missing = sorted(
+                    surface for surface in bound
+                    if not any(
+                        _normal_surface(surface) == item
+                        or _normal_surface(surface).startswith(item + "/")
+                        for item in declared
+                    )
+                )
+                if missing:
+                    # The surface names are the operator's own declarations.
+                    problems.append(
+                        f"proposal {position + 1} of {len(output.proposals)}: changed_surfaces must "
+                        "list every surface the operator binds to the recipe parameter namespace "
+                        "the proposal uses, whether or not the patch changes each of them; add "
+                        + ", ".join(missing)
+                    )
+            tools = coverage_tools() if check_coverage else None
+            if tools is not None:
+                source_adapter, on_surface, record_of_path = tools
+                # Only what this prompt carried can be cited: a record the role
+                # was not shown is refused when it is cited, so naming one
+                # would spend the role's answers on a correction it cannot make.
+                shown = validate.visible_evidence_ids
+                visible = None if shown is None else frozenset(shown)
+
+                def citable(record_id: str) -> bool:
+                    return visible is None or record_id in visible
+
+                for position, proposal in enumerate(output.proposals):
+                    if int(proposal.maturity_level) < 1:
+                        continue
+                    label = f"proposal {position + 1} of {len(output.proposals)}: "
+                    references = set(proposal.evidence_references)
+                    cited = tuple(
+                        record for record in supplied_sources
+                        if self._evidence_id(record) in references
+                    )
+                    if not cited:
+                        if any(citable(self._evidence_id(record)) for record in supplied_sources):
+                            problems.append(
+                                label + "evidence_references cites no repository source record; a "
+                                "proposal that changes source or a setting that is not publicly "
+                                "searchable must cite the source record of every file it changes"
+                            )
+                        continue
+                    outcome = source_evidence_coverage(source_adapter, problem_spec, proposal, cited)
+                    if outcome.uncited_patch_targets:
+                        correctable = sum(
+                            1 for target in outcome.uncited_patch_targets
+                            if target in record_of_path and citable(record_of_path[target])
+                        )
+                        if correctable:
+                            problems.append(
+                                label + f"{correctable} file(s) changed by source_changes have no "
+                                "repository source record in evidence_references; add the source "
+                                "record of each changed file"
+                            )
+                    elif outcome.uncovered_surfaces:
+                        # The rule's own test of whether a record's surface
+                        # covers a required one. Surface names are the
+                        # operator's declarations and record identifiers the
+                        # controller's own.
+                        coverable: dict[str, list[str]] = {}
+                        for surface in outcome.uncovered_surfaces:
+                            records = sorted({
+                                record_id
+                                for name, record_ids in on_surface.items()
+                                if (name == surface or name.startswith(surface + "/")
+                                    or surface.startswith(name + "/"))
+                                for record_id in record_ids
+                                if citable(record_id)
+                            })
+                            if records:
+                                coverable[surface] = records
+                        if len(coverable) != len(outcome.uncovered_surfaces):
+                            # Some surface has no record the role was shown:
+                            # the answer cannot be made to pass, so asking for
+                            # part of the correction would only spend an
+                            # answer. The gate decides.
+                            continue
+                        problems.append(
+                            label + "evidence_references must include a repository source record "
+                            "on every surface the proposal's settings are bound to (the surfaces "
+                            "of its recipe parameter namespace and of each setting it changes that "
+                            "is not publicly searchable), whether or not the patch changes that "
+                            "surface; no cited record is on: "
+                            + ", ".join(coverable)
+                            + "; records you were shown on them: "
+                            + "; ".join(
+                                f"{surface}: " + ", ".join(records[:3])
+                                for surface, records in coverable.items()
+                            )
+                        )
+            if problems:
+                # Controller-authored words only: no identifier, path or tool
+                # output from the response is repeated.
+                problems.sort(key=_problem_position)
+                listed: list[str] = []
+                for problem in problems:
+                    if sum(len(item) + 2 for item in listed) + len(problem) > 2200:
+                        break
+                    listed.append(problem)
+                listed = listed or [problems[0][:2200]]
+                omitted = len(problems) - len(listed)
+                raise ResearchRepairValidationError(
+                    "the answer has defects that can be corrected; correct them and return the "
+                    "complete response again: " + "; ".join(listed)
+                    + (f"; and {omitted} further defect(s) not listed here" if omitted else ""),
+                    output=output,
+                )
+
+        # Set by the call that uses this check to the records its prompt
+        # carried; None means every supplied record was shown.
+        validate.visible_evidence_ids = None  # type: ignore[attr-defined]
+        return validate
 
     def _source_evidence_ids(
         self,
@@ -6246,6 +7260,12 @@ class ResearchEngine:
             result.add(f"research_evidence_packet:{canonical_hash(packet)}")
             result.update(packet.get("evidence_record_ids", ()))
             result.update(packet.get("proposal_ids", ()))
+            # A prediction-versus-measurement record is citable on its own, so
+            # a follow-up can name exactly the result it is about.
+            result.update(
+                record["record_id"] for record in packet.get("expectation_ledger", ())
+                if isinstance(record, Mapping) and isinstance(record.get("record_id"), str)
+            )
         for field_name in ("upstream_findings", "research_findings"):
             for finding in context.get(field_name, ()):
                 if isinstance(finding, Mapping) and finding.get("finding_id"):
@@ -6599,6 +7619,13 @@ class ResearchEngine:
             if len(proposal.parent_recipe_ids) != 1:
                 raise ResearchProposalContractError(
                     "refinement proposal requires exactly one parent recipe"
+                )
+        elif category == GenerationCategory.FOLLOW_UP_UNEXPECTED_RESULTS:
+            # Pursuing a surprising recipe may refine it; a control or a
+            # repeat stands alone. Combining recipes belongs to composition.
+            if len(proposal.parent_recipe_ids) > 1:
+                raise ResearchProposalContractError(
+                    "follow-up proposal may have at most one parent recipe"
                 )
         elif proposal.parent_recipe_ids:
             raise ResearchProposalContractError(
@@ -7087,8 +8114,17 @@ def deduplicate_and_validate_proposals(
     known_evidence_references: frozenset[str],
     source_evidence_references: frozenset[str] = frozenset(),
     proposal_rejection_reasons: Mapping[tuple[str, str], str] | None = None,
+    require_declared_intent: bool = False,
+    expectation_record_ids: frozenset[str] = frozenset(),
 ) -> tuple[list[ResearchProposal], list[ResearchProposal]]:
-    """Deterministically reject vague, unsupported, repeated, or unsafe ideas."""
+    """Deterministically reject vague, unsupported, repeated, or unsafe ideas.
+
+    With ``require_declared_intent`` every new proposal must state why it is
+    worth running and register a typed prediction before it runs; without the
+    prediction its result could never be recognized as unexpected.
+    ``expectation_record_ids`` are the prediction-versus-measurement records a
+    follow-up may cite.
+    """
     viable: list[ResearchProposal] = []
     rejected: list[ResearchProposal] = []
     seen_ids = {item.proposal_id for item in prior_proposals}
@@ -7142,6 +8178,8 @@ def deduplicate_and_validate_proposals(
                 reason = f"unknown evidence reference(s): {sorted(unknown)}"
         if local_reason is not None:
             reason = f"{reason}; {local_reason}" if reason else local_reason
+        if reason is None and require_declared_intent:
+            reason = undeclared_intent_reason(proposal, expectation_record_ids)
         if reason is None:
             reason = vague_proposal_reason(proposal)
         if reason is None and int(proposal.maturity_level) >= 1:
@@ -7235,6 +8273,139 @@ def _deduplicate_configuration_behavior(
             kept.append(proposal)
             seen.append(proposal)
     return kept, rejected
+
+
+def undeclared_intent_reason(
+    proposal: ResearchProposal, expectation_record_ids: frozenset[str] = frozenset(),
+) -> str | None:
+    """Return why a proposal's declared purpose or prediction is unusable.
+
+    These are checks on the declaration, never on scientific merit: the intent
+    and a typed prediction with a stated basis must be present, and a follow-up
+    must name a measured record whose result really left its predicted
+    interval. Whether the predicted interval is reasonable is for independent
+    critique; its width is recorded as given, and it buys nothing: a result is
+    judged against the baseline and measured noise as well as the interval.
+    """
+    if proposal.research_intent is None:
+        return "proposal declares no research_intent"
+    prediction = proposal.predicted_effect
+    if prediction is None:
+        return "proposal registers no typed predicted_effect for the primary metric"
+    if len(_normalize_text(prediction.basis)) < 20:
+        return "predicted_effect.basis is too vague to judge the prediction"
+    if (proposal.research_intent == ResearchIntent.FOLLOW_UP_UNEXPECTED_RESULT
+            and not set(proposal.evidence_references) & expectation_record_ids):
+        return (
+            "follow_up_unexpected_result cites no record of the prior evidence packet whose "
+            "measured result left its predicted interval"
+        )
+    return None
+
+
+# What to tell a role whose refinement does not carry its parent recipe
+# exactly. Keyed by a phrase of the engine's own contract error; the advice is
+# fixed text, so nothing a model wrote is repeated to a model.
+_PARENT_PRESERVATION_ADVICE = (
+    ("omits recipe_parameter_extensions",
+     "recipe_parameter_extensions must repeat every extension of the parent recipe exactly as "
+     "the parent's view lists it, domain and default included; to search a narrower range of an "
+     "inherited parameter, narrow it in proposed_search_space, declare that in "
+     "search_parameter_overrides, and leave the extension unchanged"),
+    ("omits source_changes",
+     "source_changes must begin with every source change of the parent recipe, copied exactly; "
+     "a further change is placed after them"),
+    ("omits configuration_changes",
+     "configuration_changes must repeat every configuration mutation of the parent recipe exactly"),
+    ("omits new_files", "new_files must repeat every new file of the parent recipe exactly"),
+    ("omits dependency_changes",
+     "dependency_changes must repeat every dependency change of the parent recipe exactly"),
+    ("omits test_additions", "test_additions must repeat every test addition of the parent recipe exactly"),
+    ("omits changed surfaces",
+     "changed_surfaces must include every changed surface of the parent recipe"),
+    ("omits parent search parameter",
+     "proposed_search_space must keep every search parameter of the parent recipe"),
+    ("requires an explicit override",
+     "an inherited search parameter was changed without an entry in search_parameter_overrides"),
+    ("must narrow every parent",
+     "an inherited search parameter may only be narrowed, within the parent's range or choices"),
+    ("parent parameter hashes",
+     "each entry of search_parameter_overrides must carry the parent's parameter hash exactly as "
+     "the parent's view lists it under search_parameter_hashes"),
+    ("redundant override",
+     "search_parameter_overrides must not name an inherited parameter that is left unchanged"),
+    ("non-inherited parameters",
+     "search_parameter_overrides may name only parameters inherited from the parent recipe"),
+    ("does not materially narrow",
+     "an entry of search_parameter_overrides must really narrow the inherited range or choices"),
+    ("must retain",
+     "a narrowed inherited parameter must stay searchable: a real interval or two choices"),
+    ("for inherited parameter",
+     "an override may narrow an inherited parameter but not change its kind, scale, condition "
+     "or checkpoint shape effect"),
+    ("lowers parent",
+     "maturity_level must not be lower than the parent recipe's"),
+    ("understates parent",
+     "checkpoint_shape_effect must not understate the parent recipe's"),
+    ("omits deployment impact",
+     "deployment_impact must contain the parent recipe's deployment impact text"),
+    ("compatibility metadata",
+     "compatibility_tags and incompatibility_tags must include every tag of the parent recipe"),
+    ("conflicting parent configuration mutations",
+     "the parents set one configuration path to different values; such parents cannot be combined"),
+)
+_PARENT_PRESERVATION_FALLBACK = (
+    "it does not carry its parent recipe as the engine requires: compare every field of the "
+    "proposal with the parent's view, keep what the parent declares, and add only the new part"
+)
+
+
+def _normal_surface(value: str) -> str:
+    """The compiler's normal form of a surface name."""
+    return value.strip().casefold().replace(".", "/").strip("/")
+
+
+def _problem_position(problem: str) -> int:
+    """Order correction messages by the proposal they are about."""
+    match = re.match(r"proposal (\d+) of ", problem)
+    return int(match.group(1)) if match else 0
+
+
+def parent_preservation_advice(contract_error: str) -> str:
+    """Return fixed advice for a parent-preservation contract error."""
+    for phrase, advice in _PARENT_PRESERVATION_ADVICE:
+        if phrase in contract_error:
+            return advice
+    return _PARENT_PRESERVATION_FALLBACK
+
+
+_OPEN_EXPLORATION_INTENTS = frozenset({
+    ResearchIntent.EXPLORE_UNTESTED_MECHANISM,
+    ResearchIntent.CHALLENGE_ASSUMPTION,
+    ResearchIntent.CHARACTERIZE_RESPONSE,
+})
+
+
+def _validate_follow_up_proposal(
+    proposal: ResearchProposal, unexpected: Sequence[Any],
+) -> None:
+    """Bind a follow-up to the lead it claims to pursue."""
+    if proposal.research_intent != ResearchIntent.FOLLOW_UP_UNEXPECTED_RESULT:
+        raise ResearchProposalContractError(
+            "follow-up allocation requires research_intent follow_up_unexpected_result"
+        )
+    cited = {record.record_id: record for record in unexpected
+             if record.record_id in proposal.evidence_references}
+    if not cited:
+        raise ResearchProposalContractError(
+            "follow-up proposal cites none of the leads it was given"
+        )
+    if proposal.parent_recipe_ids and proposal.parent_recipe_ids[0] not in {
+        record.recipe_id for record in cited.values()
+    }:
+        raise ResearchProposalContractError(
+            "a follow-up may refine only the recipe of an unexpected result it cites"
+        )
 
 
 def vague_proposal_reason(proposal: ResearchProposal) -> str | None:
@@ -8235,7 +9406,15 @@ def _specialize_response_object_schema(
                     "pattern": _LOWERCASE_SHA256_PATTERN,
                 },
                 {"type": "null"},
-            ]
+            ],
+            "description": (
+                "SHA-256 of the file text this change applies to, as a precondition; not the "
+                "digest of the result. For the first change to a file, copy blob_sha256 from the "
+                "source attestation of that file's evidence record. For a change placed after a "
+                "parent recipe's change to the same file, copy the sha256 listed for that file "
+                "under source_after_changes in that parent's view. Required (not null) on every "
+                "change to a file that a recipe parameter extension names as a consumer."
+            ),
         }
 
     elif annotation is DependencyChange:
@@ -8312,6 +9491,63 @@ def _specialize_response_object_schema(
         }
         properties["rejection_reason"] = {"type": "null"}
         properties["content_hash"] = {"type": "string", "const": ""}
+        # Stored records may predate these fields; a newly produced proposal
+        # must state its purpose and register its prediction before it runs.
+        properties["research_intent"] = {
+            **_json_schema_type(ResearchIntent),
+            "description": (
+                "Why this experiment is worth its budget. address_observed_failure: an "
+                "observed failure motivates it. explore_untested_mechanism: the baseline is "
+                "adequate and the mechanism has never been measured on this system. "
+                "challenge_assumption: it deliberately departs from a default or convention "
+                "of the current recipe that has never been tested here. characterize_response: "
+                "its purpose is to measure how the system responds to a controlled change, "
+                "with no claim that the change helps. follow_up_unexpected_result: it pursues "
+                "a cited measured result that disagreed with its prediction."
+            ),
+        }
+        properties["predicted_effect"] = {
+            **_json_schema_type(PredictedEffect),
+            "description": (
+                "Prediction registered before the run. expected_change_low/high bound the "
+                "change of the primary metric relative to the measured baseline at the "
+                "faithful evaluation horizon, signed so that a positive number is an "
+                "improvement whatever the metric's direction; an experiment expected to do "
+                "harm declares a negative interval. The interval is your own expectation; say "
+                "in basis where it differs from the conventional one. Set "
+                "transient_degradation_expected true when you expect this recipe's standing "
+                "at an intermediate point of training not to predict its standing at the end."
+            ),
+        }
+        properties["changed_choice"] = {
+            **_json_schema_type(SettledChoice),
+            "description": (
+                "Which settled choice of the current recipe this experiment changes, for the "
+                "campaign's coverage count: data (what goes in, and in what form, order and "
+                "proportion), objective (what is optimized and how its terms are weighted), "
+                "optimization (how it is optimized and with which settings), trained_parts "
+                "(which parts are trained), starting_point (from what starting point), "
+                "duration_and_stages (how long and in what stages), other (anything "
+                "else). Name the one the experiment mainly "
+                "tests; a refinement or composition declares what its own addition changes."
+            ),
+        }
+        properties["variation_scope"] = {
+            **_json_schema_type(VariationScope),
+            "description": (
+                "How the change applies: uniform (the same throughout), over_training (it "
+                "varies over training), across_examples (it varies across examples), "
+                "across_parts (it varies across parts of the model or of the objective). When "
+                "more than one fits, name the one the experiment is about. The declaration "
+                "sorts the experiment, so that a wave and the campaign's record can tell kinds "
+                "of experiment apart. It is not checked and says nothing about an idea's "
+                "merit: state what the experiment is."
+            ),
+        }
+        result["required"] = [
+            *result["required"], "research_intent", "predicted_effect",
+            "changed_choice", "variation_scope",
+        ]
         all_of.extend(_implementation_mechanism_schema_constraints(
             source_field="source_changes",
             new_files_field="new_files",
@@ -8340,6 +9576,10 @@ def _specialize_response_object_schema(
             "trainer_and_hardware_feasible", "repository_support_verified",
             "connected_to_observed_failure", "lowest_sufficient_maturity",
         )
+        properties["connected_to_observed_failure"] = {
+            **properties["connected_to_observed_failure"],
+            "description": GROUNDING_CRITERION_DESCRIPTION,
+        }
         all_of.extend((
             {
                 "if": {
@@ -8386,9 +9626,23 @@ def _specialize_response_object_schema(
         properties["evidence_questions"]["maxItems"] = 3
         _add_numeric_bounds(properties["generation_number"], minimum=0)
         _add_numeric_bounds(properties["confidence"], minimum=0, maximum=1)
+        properties["research_intent"] = {
+            **_json_schema_type(ResearchIntent),
+            "description": (
+                "Why this idea is worth investigating; the same values as a proposal's "
+                "research_intent. For any value other than address_observed_failure, the "
+                "observed_failure field states the grounding that intent requires instead of "
+                "a failure."
+            ),
+        }
+        result["required"] = [*result["required"], "research_intent"]
 
     elif annotation is HypothesisCritiqueDecision:
         _require_nonempty_array(properties, "reasons")
+        properties["connected_to_observed_failure"] = {
+            **properties["connected_to_observed_failure"],
+            "description": GROUNDING_CRITERION_DESCRIPTION,
+        }
 
     elif annotation is HypothesisResolutionDecision:
         _require_nonempty_array(properties, "reasons")
@@ -8503,6 +9757,7 @@ __all__ = [
     "ResearchFinding", "ResearchGeneration", "ResearchProvider", "ResearchProviderError",
     "ResearchProviderResponse", "ResearchRequest", "ResearchResponseError",
     "ResearchResponseValidationError", "ResearchPlanValidationError", "ResearchSynthesisValidationError",
+    "ResearchRepairValidationError",
     "SecretLeakageError",
     "ResearchTokenBudgetError",
     "ResearchRole", "ResultAnalysisOutput", "TestLeakageError",

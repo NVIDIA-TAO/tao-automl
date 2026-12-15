@@ -86,6 +86,10 @@ class AlgorithmParams:
     # something other than an epoch-shaped conventional name.
     automl_fidelity_parameter: str = ""
     automl_initial_recommendation: Optional[Dict[str, Any]] = None
+    # True: the initial recommendation is a stated, unmeasured configuration.
+    # A sampler that cannot reproduce it issues it as stated or draws; it
+    # never fails the run for it.
+    automl_initial_recommendation_optional: bool = False
 
     # LLM/agentic algorithm params
     llm_endpoint: str = ""
@@ -130,6 +134,9 @@ class AlgorithmParams:
                 params_dict.get("automl_fidelity_parameter", "") or ""
             ),
             automl_initial_recommendation=params_dict.get("automl_initial_recommendation"),
+            automl_initial_recommendation_optional=_as_bool(
+                params_dict.get("automl_initial_recommendation_optional", False)
+            ),
             automl_delete_intermediate_ckpt=_as_bool(
                 params_dict.get("automl_delete_intermediate_ckpt", True)
             ),
@@ -358,6 +365,7 @@ class BrainFactory:
 
         # Create brain instance (load_state for resume, new instance otherwise)
         brain = brain_class.load_state(**kwargs) if resume else brain_class(**kwargs)
+        brain.initial_recommendation_optional = bool(params.automl_initial_recommendation_optional)
         fidelity_parameter = params.automl_fidelity_parameter.strip()
         if fidelity_parameter:
             components = fidelity_parameter.split(".")

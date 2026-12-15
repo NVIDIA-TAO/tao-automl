@@ -1711,6 +1711,59 @@ def build_external_search_schema(bundle: RecipeBundle) -> dict[str, Any]:
     return root
 
 
+def designed_point_recommendation(bundle: RecipeBundle) -> dict[str, Any] | None:
+    """The recipe as its author configured it, in the optimizer's domain, or None.
+
+    A recipe states a value for every parameter it searches. Together those
+    values are the experiment as it was designed, the configuration a
+    registered expectation refers to. Screening measures that configuration
+    first where the sampler can start at a given point, and explores the
+    declared domain with the trials that follow; without this the first trial
+    is a random draw, and a recipe with few trials may never be measured as
+    designed.
+
+    None, and the sampler's own first draw, when the point cannot be issued
+    as stated: a configured value lies outside its declared domain (the
+    optimizer would start at a projection nobody stated), a parameter is of a
+    kind the samplers cannot start from, or the values break a declared
+    relation between parameters. A pure function of the bundle, so a resumed
+    or re-authenticated run derives the same point.
+
+    The point is handed to the sampler as optional: a sampler that cannot
+    reproduce a value (one on a bound of its range, for instance) still issues
+    it as stated, and one that has no place for it draws instead. It never
+    fails the screening.
+    """
+    if not bundle.recipe_search_space:
+        return None
+    schema = build_external_search_schema(bundle)
+    if schema.get("discovery_optimizer_default_adjustments"):
+        return None
+    point: dict[str, Any] = {}
+    for parameter in bundle.recipe_search_space:
+        if parameter.kind == ParameterKind.BOOLEAN:
+            return None
+        leaf: Any = schema
+        for part in parameter.name.split("."):
+            leaf = leaf["properties"][part]
+        value = leaf["default"]
+        if value is None or isinstance(value, bool) or not isinstance(value, (str, int, float)):
+            return None
+        if (
+            parameter.kind == ParameterKind.INTEGER
+            and not parameter.log_scale
+            and isinstance(value, float)
+        ):
+            # The samplers issue integers; a stated 3.0 is the integer 3.
+            value = int(value)
+        point[parameter.name] = _deep_copy(value)
+    try:
+        materialize_recipe_recommendation(bundle, point)
+    except HPOBridgeError:
+        return None
+    return point
+
+
 class ExistingAutoMLBridge:
     """Execute micro/full HPO by instantiating the repository's existing AutoML."""
 
@@ -1786,6 +1839,7 @@ class ExistingAutoMLBridge:
             [tuple[Mapping[str, Any], ...]], Mapping[str, Any]
         ] | None = None,
         trusted_compute_hours_per_trial: float | None = None,
+        start_at_designed_point: bool = False,
     ) -> HPORunResult:
         """Give a viable recipe a cost-normalized bounded tuning opportunity."""
         if maximum_gpu_hours <= 0 or not math.isfinite(maximum_gpu_hours):
@@ -1830,6 +1884,9 @@ class ExistingAutoMLBridge:
             optimizer_context=replace(context, maximum_trials=trial_limit),
             trial_lifecycle=trial_lifecycle,
             trial_selector=trial_selector,
+            initial_recommendation=(
+                designed_point_recommendation(bundle) if start_at_designed_point else None
+            ),
         )
 
     def run_full_hpo(
@@ -3322,9 +3379,18 @@ class ExistingAutoMLBridge:
             self.selector.validate_explicit(algorithm)
             if algorithm else self.selector.select(bundle.recipe_search_space, optimizer_context)
         )
+        if (
+            initial_recommendation is not None
+            and run_kind == "micro_hpo"
+            and selected not in {"bayesian", "bfbo"}
+        ):
+            # Screening starts at the designed point only where the sampler
+            # can start at a given point; any other optimizer keeps its own
+            # first draw.
+            initial_recommendation = None
         if initial_recommendation is not None:
-            if run_kind != "full_hpo" or selected not in {"bayesian", "bfbo"}:
-                raise HPOBridgeError("screening initialization requires Bayesian/BFBO full HPO")
+            if run_kind not in {"full_hpo", "micro_hpo"} or selected not in {"bayesian", "bfbo"}:
+                raise HPOBridgeError("an initial recommendation requires Bayesian/BFBO HPO")
             if set(initial_recommendation) != {
                 parameter.name for parameter in bundle.recipe_search_space
             }:
@@ -3507,6 +3573,10 @@ class ExistingAutoMLBridge:
         }
         if initial_recommendation is not None:
             settings["automl_initial_recommendation"] = _deep_copy(initial_recommendation)
+            if run_kind == "micro_hpo":
+                # A stated configuration, never measured: the sampler issues
+                # it as stated or draws, and never fails the run for it.
+                settings["automl_initial_recommendation_optional"] = True
         if selected in promotion_algorithms:
             settings["automl_fidelity_parameter"] = fidelity_parameter
         faithful_target: float | None = None
@@ -6068,6 +6138,21 @@ class CommandRecipeTrialEvaluator:
                 f"promotion checkpoint is incompatible: {compatibility.reason}"
             )
         return Path(latest.path)
+
+    def with_seed(self, seed: int) -> "CommandRecipeTrialEvaluator":
+        """Return this evaluator bound to another training seed.
+
+        Everything else is shared, so the copy runs the same commands under the
+        same execution envelope. The controller uses it to train the unchanged
+        baseline again and measure how much repeated runs differ.
+        """
+        if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+            raise ValueError("trial seed must be a non-negative integer")
+        import copy
+
+        clone = copy.copy(self)
+        clone.seed = seed
+        return clone
 
     def __call__(
         self,
