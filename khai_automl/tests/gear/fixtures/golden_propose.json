@@ -1,0 +1,9381 @@
+{
+ "cases": [
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": true,
+     "hyperparameters": {},
+     "schema_version": 1,
+     "trial": 1
+    }
+   },
+   "name": "random/default_first_trial",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 1,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 3,
+      "lr": 1.3533257023739158e-06,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 1
+    }
+   },
+   "name": "random/no_default_first_trial_1",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 1,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 1,
+      "lr": 3.479966424221549e-06,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 2
+    }
+   },
+   "name": "random/seed_0_trial_2",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 3,
+      "lr": 1.2658010121704418e-05,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "random/seed_0_trial_3",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 1,
+      "lr": 0.0001432838150432828,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 4
+    }
+   },
+   "name": "random/seed_0_trial_4",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 4,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 1,
+      "lr": 8.350851647247349e-05,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 5
+    }
+   },
+   "name": "random/seed_0_trial_5",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 5,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 5,
+      "lr": 4.7254765529230046e-06,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 2
+    }
+   },
+   "name": "random/seed_1_trial_2",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 1,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 1,
+      "lr": 6.105254091545522e-05,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "random/seed_1_trial_3",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 1,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 2,
+      "lr": 3.6941531347239203e-06,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 4
+    }
+   },
+   "name": "random/seed_1_trial_4",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 1,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 4,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 3,
+      "lr": 0.0007713549304402487,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 5
+    }
+   },
+   "name": "random/seed_1_trial_5",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 1,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 5,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 3,
+      "lr": 2.76254057941335e-05,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 2
+    }
+   },
+   "name": "random/seed_7_trial_2",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 7,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 1,
+      "lr": 9.310787726436657e-05,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "random/seed_7_trial_3",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 7,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 1,
+      "lr": 1.9265895223191973e-05,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 4
+    }
+   },
+   "name": "random/seed_7_trial_4",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 7,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 4,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 5,
+      "lr": 3.96009996284475e-05,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 5
+    }
+   },
+   "name": "random/seed_7_trial_5",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 7,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 5,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 3,
+      "lr": 0.06857071072312479,
+      "opt": "c",
+      "rungs": 0
+     },
+     "schema_version": 1,
+     "trial": 1
+    }
+   },
+   "name": "random/stepped_trial_1",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 3,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 1,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 3,
+      "lr": 0.0012513964121117487,
+      "opt": "c",
+      "rungs": 0
+     },
+     "schema_version": 1,
+     "trial": 2
+    }
+   },
+   "name": "random/stepped_trial_2",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 3,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 1,
+      "lr": 4.729417968062671e-05,
+      "opt": "a",
+      "rungs": 4
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "random/stepped_trial_3",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 3,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 2,
+      "lr": 3.525700392049215e-05,
+      "opt": "a",
+      "rungs": 12
+     },
+     "schema_version": 1,
+     "trial": 4
+    }
+   },
+   "name": "random/stepped_trial_4",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 3,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 4,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 3,
+      "lr": 0.03329130578300474,
+      "opt": "b",
+      "rungs": 4
+     },
+     "schema_version": 1,
+     "trial": 5
+    }
+   },
+   "name": "random/stepped_trial_5",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 3,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 5,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 1,
+      "lr": 0.00022705725672300916,
+      "opt": "a",
+      "rungs": 12
+     },
+     "schema_version": 1,
+     "trial": 6
+    }
+   },
+   "name": "random/stepped_trial_6",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 3,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 6,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 2,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 1,
+      "lr": 5.182620350308953e-05,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 2
+    }
+   },
+   "name": "random/repeat_in_history",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": null,
+      "hyperparameters": {
+       "epochs": 1,
+       "lr": 3.479966424221549e-06,
+       "opt": "b"
+      }
+     }
+    ],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 1,
+      "lr": 3.479966424221549e-06,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 2
+    }
+   },
+   "name": "random/failed_trials_in_history",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": null,
+      "hyperparameters": null
+     },
+     {
+      "evaluation": null,
+      "hyperparameters": {
+       "lr": 0.01
+      }
+     }
+    ],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "train.epochs": 2,
+      "train.learning_rate": 3.479966424221547e-05,
+      "train.optimizer": "sgd"
+     },
+     "schema_version": 1,
+     "trial": 2
+    }
+   },
+   "name": "random/declared_model_trial_2",
+   "request": {
+    "base_config": {
+     "seed": 7
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "hpo-fixture",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "train.epochs": {
+       "high": 10,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "train.learning_rate": {
+       "high": 0.01,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "train.optimizer": {
+       "choices": [
+        "adamw",
+        "sgd"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "train.epochs": 5,
+      "train.learning_rate": 0.00012658010121704432,
+      "train.optimizer": "adamw"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "random/declared_model_trial_3",
+   "request": {
+    "base_config": {
+     "seed": 7
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "hpo-fixture",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "train.epochs": {
+       "high": 10,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "train.learning_rate": {
+       "high": 0.01,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "train.optimizer": {
+       "choices": [
+        "adamw",
+        "sgd"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "No valid proposal for trial 2 in 1 attempts",
+     "type": "ValueError"
+    }
+   },
+   "name": "random/error_attempts_exhausted",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": null,
+      "hyperparameters": {
+       "epochs": 1,
+       "lr": 3.479966424221549e-06,
+       "opt": "b"
+      }
+     }
+    ],
+    "method": "random",
+    "model": "unknown-model",
+    "sample_attempts": 1,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "Value does not match the schema",
+     "type": "ValidationError"
+    }
+   },
+   "name": "random/error_broken_base_config",
+   "request": {
+    "base_config": {
+     "train": {
+      "epochs": 0
+     }
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "hpo-fixture",
+    "sample_attempts": 5,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "train.learning_rate": {
+       "high": 0.01,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "train.optimizer": {
+       "choices": [
+        "adamw",
+        "sgd"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "No valid proposal for trial 2 in 3 attempts: train.nope is not a tunable field",
+     "type": "ValueError"
+    }
+   },
+   "name": "random/error_untunable_path",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "random",
+    "model": "hpo-fixture",
+    "sample_attempts": 3,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "train.nope": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": true,
+     "hyperparameters": {},
+     "schema_version": 1,
+     "trial": 1
+    }
+   },
+   "name": "grid/default_first_trial",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 1,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 1,
+      "lr": 1.0000000000000004e-06,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 2
+    }
+   },
+   "name": "grid/space_trial_2",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 1,
+      "lr": 1.0000000000000004e-06,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "grid/space_trial_3",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 1,
+      "lr": 3.16227766016838e-05,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 4
+    }
+   },
+   "name": "grid/space_trial_4",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 4,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 1,
+      "lr": 3.16227766016838e-05,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 5
+    }
+   },
+   "name": "grid/space_trial_5",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 5,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.0010000000000000002 is outside [1e-06, 0.001]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/space_trial_6",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 6,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.0010000000000000002 is outside [1e-06, 0.001]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/space_trial_7",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 7,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 2,
+      "lr": 1.0000000000000004e-06,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 8
+    }
+   },
+   "name": "grid/space_trial_8",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 8,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 2,
+      "lr": 1.0000000000000004e-06,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 9
+    }
+   },
+   "name": "grid/space_trial_9",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 9,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 2,
+      "lr": 3.16227766016838e-05,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 10
+    }
+   },
+   "name": "grid/space_trial_10",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 10,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 2,
+      "lr": 3.16227766016838e-05,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 11
+    }
+   },
+   "name": "grid/space_trial_11",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 11,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.0010000000000000002 is outside [1e-06, 0.001]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/space_trial_12",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 12,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.0010000000000000002 is outside [1e-06, 0.001]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/space_trial_13",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 13,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 3,
+      "lr": 1.0000000000000004e-06,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 14
+    }
+   },
+   "name": "grid/space_trial_14",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 14,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 3,
+      "lr": 1.0000000000000004e-06,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 15
+    }
+   },
+   "name": "grid/space_trial_15",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 15,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 3,
+      "lr": 3.16227766016838e-05,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 16
+    }
+   },
+   "name": "grid/space_trial_16",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 16,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 3,
+      "lr": 3.16227766016838e-05,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 17
+    }
+   },
+   "name": "grid/space_trial_17",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 17,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.0010000000000000002 is outside [1e-06, 0.001]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/space_trial_18",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 18,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.0010000000000000002 is outside [1e-06, 0.001]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/space_trial_19",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 19,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 4,
+      "lr": 1.0000000000000004e-06,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 20
+    }
+   },
+   "name": "grid/space_trial_20",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 20,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 4,
+      "lr": 1.0000000000000004e-06,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 21
+    }
+   },
+   "name": "grid/space_trial_21",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 21,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 4,
+      "lr": 3.16227766016838e-05,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 22
+    }
+   },
+   "name": "grid/space_trial_22",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 22,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 4,
+      "lr": 3.16227766016838e-05,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 23
+    }
+   },
+   "name": "grid/space_trial_23",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 23,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.0010000000000000002 is outside [1e-06, 0.001]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/space_trial_24",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 24,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.0010000000000000002 is outside [1e-06, 0.001]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/space_trial_25",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 25,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 5,
+      "lr": 1.0000000000000004e-06,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 26
+    }
+   },
+   "name": "grid/space_trial_26",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 26,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 5,
+      "lr": 1.0000000000000004e-06,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 27
+    }
+   },
+   "name": "grid/space_trial_27",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 27,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 5,
+      "lr": 3.16227766016838e-05,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 28
+    }
+   },
+   "name": "grid/space_trial_28",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 28,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 5,
+      "lr": 3.16227766016838e-05,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 29
+    }
+   },
+   "name": "grid/space_trial_29",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 29,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.0010000000000000002 is outside [1e-06, 0.001]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/space_trial_30",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 30,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.0010000000000000002 is outside [1e-06, 0.001]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/space_trial_31",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 31,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "Trial 31 is outside the 30-point grid",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/error_past_the_grid",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 32,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "x": "p",
+      "y": 0,
+      "z": 1.0
+     },
+     "schema_version": 1,
+     "trial": 1
+    }
+   },
+   "name": "grid/mixed_trial_1",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 2,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "x": {
+       "choices": [
+        "p",
+        "q"
+       ],
+       "type": "string"
+      },
+      "y": {
+       "high": 4,
+       "low": 0,
+       "step": 2,
+       "type": "integer"
+      },
+      "z": {
+       "high": 2.0,
+       "low": 1.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 1,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "x": "p",
+      "y": 0,
+      "z": 2.0
+     },
+     "schema_version": 1,
+     "trial": 2
+    }
+   },
+   "name": "grid/mixed_trial_2",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 2,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "x": {
+       "choices": [
+        "p",
+        "q"
+       ],
+       "type": "string"
+      },
+      "y": {
+       "high": 4,
+       "low": 0,
+       "step": 2,
+       "type": "integer"
+      },
+      "z": {
+       "high": 2.0,
+       "low": 1.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "x": "p",
+      "y": 2,
+      "z": 1.0
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "grid/mixed_trial_3",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 2,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "x": {
+       "choices": [
+        "p",
+        "q"
+       ],
+       "type": "string"
+      },
+      "y": {
+       "high": 4,
+       "low": 0,
+       "step": 2,
+       "type": "integer"
+      },
+      "z": {
+       "high": 2.0,
+       "low": 1.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "x": "p",
+      "y": 2,
+      "z": 2.0
+     },
+     "schema_version": 1,
+     "trial": 4
+    }
+   },
+   "name": "grid/mixed_trial_4",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 2,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "x": {
+       "choices": [
+        "p",
+        "q"
+       ],
+       "type": "string"
+      },
+      "y": {
+       "high": 4,
+       "low": 0,
+       "step": 2,
+       "type": "integer"
+      },
+      "z": {
+       "high": 2.0,
+       "low": 1.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 4,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "x": "p",
+      "y": 4,
+      "z": 1.0
+     },
+     "schema_version": 1,
+     "trial": 5
+    }
+   },
+   "name": "grid/mixed_trial_5",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 2,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "x": {
+       "choices": [
+        "p",
+        "q"
+       ],
+       "type": "string"
+      },
+      "y": {
+       "high": 4,
+       "low": 0,
+       "step": 2,
+       "type": "integer"
+      },
+      "z": {
+       "high": 2.0,
+       "low": 1.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 5,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "x": "p",
+      "y": 4,
+      "z": 2.0
+     },
+     "schema_version": 1,
+     "trial": 6
+    }
+   },
+   "name": "grid/mixed_trial_6",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 2,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "x": {
+       "choices": [
+        "p",
+        "q"
+       ],
+       "type": "string"
+      },
+      "y": {
+       "high": 4,
+       "low": 0,
+       "step": 2,
+       "type": "integer"
+      },
+      "z": {
+       "high": 2.0,
+       "low": 1.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 6,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "x": "q",
+      "y": 0,
+      "z": 1.0
+     },
+     "schema_version": 1,
+     "trial": 7
+    }
+   },
+   "name": "grid/mixed_trial_7",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 2,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "x": {
+       "choices": [
+        "p",
+        "q"
+       ],
+       "type": "string"
+      },
+      "y": {
+       "high": 4,
+       "low": 0,
+       "step": 2,
+       "type": "integer"
+      },
+      "z": {
+       "high": 2.0,
+       "low": 1.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 7,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "x": "q",
+      "y": 0,
+      "z": 2.0
+     },
+     "schema_version": 1,
+     "trial": 8
+    }
+   },
+   "name": "grid/mixed_trial_8",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 2,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "x": {
+       "choices": [
+        "p",
+        "q"
+       ],
+       "type": "string"
+      },
+      "y": {
+       "high": 4,
+       "low": 0,
+       "step": 2,
+       "type": "integer"
+      },
+      "z": {
+       "high": 2.0,
+       "low": 1.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 8,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "x": "q",
+      "y": 2,
+      "z": 1.0
+     },
+     "schema_version": 1,
+     "trial": 9
+    }
+   },
+   "name": "grid/mixed_trial_9",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 2,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "x": {
+       "choices": [
+        "p",
+        "q"
+       ],
+       "type": "string"
+      },
+      "y": {
+       "high": 4,
+       "low": 0,
+       "step": 2,
+       "type": "integer"
+      },
+      "z": {
+       "high": 2.0,
+       "low": 1.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 9,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "x": "q",
+      "y": 2,
+      "z": 2.0
+     },
+     "schema_version": 1,
+     "trial": 10
+    }
+   },
+   "name": "grid/mixed_trial_10",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 2,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "x": {
+       "choices": [
+        "p",
+        "q"
+       ],
+       "type": "string"
+      },
+      "y": {
+       "high": 4,
+       "low": 0,
+       "step": 2,
+       "type": "integer"
+      },
+      "z": {
+       "high": 2.0,
+       "low": 1.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 10,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "x": "q",
+      "y": 4,
+      "z": 1.0
+     },
+     "schema_version": 1,
+     "trial": 11
+    }
+   },
+   "name": "grid/mixed_trial_11",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 2,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "x": {
+       "choices": [
+        "p",
+        "q"
+       ],
+       "type": "string"
+      },
+      "y": {
+       "high": 4,
+       "low": 0,
+       "step": 2,
+       "type": "integer"
+      },
+      "z": {
+       "high": 2.0,
+       "low": 1.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 11,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "x": "q",
+      "y": 4,
+      "z": 2.0
+     },
+     "schema_version": 1,
+     "trial": 12
+    }
+   },
+   "name": "grid/mixed_trial_12",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 2,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "x": {
+       "choices": [
+        "p",
+        "q"
+       ],
+       "type": "string"
+      },
+      "y": {
+       "high": 4,
+       "low": 0,
+       "step": 2,
+       "type": "integer"
+      },
+      "z": {
+       "high": 2.0,
+       "low": 1.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 12,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "Trial 13 is outside the 12-point grid",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/error_mixed_past_the_grid",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 2,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "x": {
+       "choices": [
+        "p",
+        "q"
+       ],
+       "type": "string"
+      },
+      "y": {
+       "high": 4,
+       "low": 0,
+       "step": 2,
+       "type": "integer"
+      },
+      "z": {
+       "high": 2.0,
+       "low": 1.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 13,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 9.999999999999997e-06 is outside [1e-05, 0.1]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/log_trial_1",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 1,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 9.999999999999997e-06 is outside [1e-05, 0.1]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/log_trial_2",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 9.999999999999997e-06 is outside [1e-05, 0.1]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/log_trial_3",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "flag": true,
+      "lr": 0.0002154434690031884,
+      "n": 1
+     },
+     "schema_version": 1,
+     "trial": 4
+    }
+   },
+   "name": "grid/log_trial_4",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 4,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "flag": true,
+      "lr": 0.0002154434690031884,
+      "n": 2
+     },
+     "schema_version": 1,
+     "trial": 5
+    }
+   },
+   "name": "grid/log_trial_5",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 5,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "flag": true,
+      "lr": 0.0002154434690031884,
+      "n": 3
+     },
+     "schema_version": 1,
+     "trial": 6
+    }
+   },
+   "name": "grid/log_trial_6",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 6,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "flag": true,
+      "lr": 0.004641588833612781,
+      "n": 1
+     },
+     "schema_version": 1,
+     "trial": 7
+    }
+   },
+   "name": "grid/log_trial_7",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 7,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "flag": true,
+      "lr": 0.004641588833612781,
+      "n": 2
+     },
+     "schema_version": 1,
+     "trial": 8
+    }
+   },
+   "name": "grid/log_trial_8",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 8,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "flag": true,
+      "lr": 0.004641588833612781,
+      "n": 3
+     },
+     "schema_version": 1,
+     "trial": 9
+    }
+   },
+   "name": "grid/log_trial_9",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 9,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.10000000000000006 is outside [1e-05, 0.1]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/log_trial_10",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 10,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.10000000000000006 is outside [1e-05, 0.1]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/log_trial_11",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 11,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.10000000000000006 is outside [1e-05, 0.1]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/log_trial_12",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 12,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 9.999999999999997e-06 is outside [1e-05, 0.1]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/log_trial_13",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 13,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 9.999999999999997e-06 is outside [1e-05, 0.1]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/log_trial_14",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 14,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 9.999999999999997e-06 is outside [1e-05, 0.1]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/log_trial_15",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 15,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "flag": false,
+      "lr": 0.0002154434690031884,
+      "n": 1
+     },
+     "schema_version": 1,
+     "trial": 16
+    }
+   },
+   "name": "grid/log_trial_16",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 16,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "flag": false,
+      "lr": 0.0002154434690031884,
+      "n": 2
+     },
+     "schema_version": 1,
+     "trial": 17
+    }
+   },
+   "name": "grid/log_trial_17",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 17,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "flag": false,
+      "lr": 0.0002154434690031884,
+      "n": 3
+     },
+     "schema_version": 1,
+     "trial": 18
+    }
+   },
+   "name": "grid/log_trial_18",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 18,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "flag": false,
+      "lr": 0.004641588833612781,
+      "n": 1
+     },
+     "schema_version": 1,
+     "trial": 19
+    }
+   },
+   "name": "grid/log_trial_19",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 19,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "flag": false,
+      "lr": 0.004641588833612781,
+      "n": 2
+     },
+     "schema_version": 1,
+     "trial": 20
+    }
+   },
+   "name": "grid/log_trial_20",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 20,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "flag": false,
+      "lr": 0.004641588833612781,
+      "n": 3
+     },
+     "schema_version": 1,
+     "trial": 21
+    }
+   },
+   "name": "grid/log_trial_21",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 21,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.10000000000000006 is outside [1e-05, 0.1]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/log_trial_22",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 22,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.10000000000000006 is outside [1e-05, 0.1]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/log_trial_23",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 23,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.10000000000000006 is outside [1e-05, 0.1]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/log_trial_24",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 4,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "flag": {
+       "choices": [
+        true,
+        false
+       ],
+       "type": "boolean"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "n": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      }
+     }
+    },
+    "trial": 24,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 9.999999999999997e-06 is outside [1e-05, 0.1]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/stepped_trial_1",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 1,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 9.999999999999997e-06 is outside [1e-05, 0.1]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/stepped_trial_2",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 2,
+      "lr": 0.0010000000000000002,
+      "opt": "a",
+      "rungs": 4
+     },
+     "schema_version": 1,
+     "trial": 50
+    }
+   },
+   "name": "grid/stepped_trial_50",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 50,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "lr: 0.10000000000000006 is outside [1e-05, 0.1]",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/stepped_trial_108",
+   "request": {
+    "base_config": {},
+    "default_first": false,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "unknown-model",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 108,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "train.epochs": 1,
+      "train.learning_rate": 9.999999999999997e-06,
+      "train.optimizer": "adamw"
+     },
+     "schema_version": 1,
+     "trial": 2
+    }
+   },
+   "name": "grid/declared_model_trial_2",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "hpo-fixture",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "train.epochs": {
+       "high": 10,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "train.learning_rate": {
+       "high": 0.01,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "train.optimizer": {
+       "choices": [
+        "adamw",
+        "sgd"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "train.epochs": 5,
+      "train.learning_rate": 0.010000000000000005,
+      "train.optimizer": "sgd"
+     },
+     "schema_version": 1,
+     "trial": 31
+    }
+   },
+   "name": "grid/declared_model_trial_31",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "hpo-fixture",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "train.epochs": {
+       "high": 10,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "train.learning_rate": {
+       "high": 0.01,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "train.optimizer": {
+       "choices": [
+        "adamw",
+        "sgd"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 31,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "train.epochs": 10,
+      "train.learning_rate": 0.010000000000000005,
+      "train.optimizer": "sgd"
+     },
+     "schema_version": 1,
+     "trial": 61
+    }
+   },
+   "name": "grid/declared_model_trial_61",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "hpo-fixture",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "train.epochs": {
+       "high": 10,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "train.learning_rate": {
+       "high": 0.01,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "train.optimizer": {
+       "choices": [
+        "adamw",
+        "sgd"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 61,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "train.nope is not a tunable field",
+     "type": "ValueError"
+    }
+   },
+   "name": "grid/error_untunable_path",
+   "request": {
+    "base_config": {},
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "grid",
+    "model": "hpo-fixture",
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "train.nope": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": true,
+     "hyperparameters": {},
+     "schema_version": 1,
+     "trial": 1
+    }
+   },
+   "name": "bayesian/default_first_trial",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 1,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 3,
+      "lr": 1.2658010121704418e-05,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "bayesian/empty_history",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 3,
+      "lr": 1.2658010121704418e-05,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "bayesian/below_initial_trials",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {
+       "epochs": 2,
+       "lr": 0.0001,
+       "opt": "a"
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.1356703205895312,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 4,
+      "lr": 0.0004012644030356293,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "bayesian/scored_history_seed_0",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {
+       "epochs": 2,
+       "lr": 0.0001,
+       "opt": "a"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.7
+       }
+      },
+      "hyperparameters": {
+       "epochs": 4,
+       "lr": 0.0005,
+       "opt": "b"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.6
+       }
+      },
+      "hyperparameters": {
+       "epochs": 3,
+       "lr": 0.0002,
+       "opt": "a"
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.13547755525104904,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 4,
+      "lr": 0.0004037531509640399,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "bayesian/scored_history_seed_1",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {
+       "epochs": 2,
+       "lr": 0.0001,
+       "opt": "a"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.7
+       }
+      },
+      "hyperparameters": {
+       "epochs": 4,
+       "lr": 0.0005,
+       "opt": "b"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.6
+       }
+      },
+      "hyperparameters": {
+       "epochs": 3,
+       "lr": 0.0002,
+       "opt": "a"
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 1,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.13574830977790453,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 4,
+      "lr": 0.0006272948908966225,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "bayesian/site_default_candidates",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 512,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {
+       "epochs": 2,
+       "lr": 0.0001,
+       "opt": "a"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.7
+       }
+      },
+      "hyperparameters": {
+       "epochs": 4,
+       "lr": 0.0005,
+       "opt": "b"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.6
+       }
+      },
+      "hyperparameters": {
+       "epochs": 3,
+       "lr": 0.0002,
+       "opt": "a"
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.13567032723556222,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 2,
+      "lr": 8.025288060712592e-05,
+      "opt": "a"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "bayesian/minimized_metric",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {
+       "epochs": 2,
+       "lr": 0.0001,
+       "opt": "a"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.7
+       }
+      },
+      "hyperparameters": {
+       "epochs": 4,
+       "lr": 0.0005,
+       "opt": "b"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.6
+       }
+      },
+      "hyperparameters": {
+       "epochs": 3,
+       "lr": 0.0002,
+       "opt": "a"
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "minimize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.1356703205895312,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 4,
+      "lr": 0.0004012644030356293,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "bayesian/no_direction",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {
+       "epochs": 2,
+       "lr": 0.0001,
+       "opt": "a"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.7
+       }
+      },
+      "hyperparameters": {
+       "epochs": 4,
+       "lr": 0.0005,
+       "opt": "b"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.6
+       }
+      },
+      "hyperparameters": {
+       "epochs": 3,
+       "lr": 0.0002,
+       "opt": "a"
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.1356703205895312,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 4,
+      "lr": 0.0004012644030356293,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "bayesian/failed_trial_in_history",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {
+       "epochs": 2,
+       "lr": 0.0001,
+       "opt": "a"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.7
+       }
+      },
+      "hyperparameters": {
+       "epochs": 4,
+       "lr": 0.0005,
+       "opt": "b"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.6
+       }
+      },
+      "hyperparameters": {
+       "epochs": 3,
+       "lr": 0.0002,
+       "opt": "a"
+      }
+     },
+     {
+      "evaluation": null,
+      "hyperparameters": {
+       "epochs": 5,
+       "lr": 0.0003,
+       "opt": "b"
+      }
+     },
+     {
+      "evaluation": null,
+      "hyperparameters": null
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.1356703205895312,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "epochs": 4,
+      "lr": 0.0004012644030356293,
+      "opt": "b"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "bayesian/record_without_the_metric",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {
+       "epochs": 2,
+       "lr": 0.0001,
+       "opt": "a"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.7
+       }
+      },
+      "hyperparameters": {
+       "epochs": 4,
+       "lr": 0.0005,
+       "opt": "b"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.6
+       }
+      },
+      "hyperparameters": {
+       "epochs": 3,
+       "lr": 0.0002,
+       "opt": "a"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "other": 1.0
+       }
+      },
+      "hyperparameters": {
+       "epochs": 5,
+       "lr": 0.0003,
+       "opt": "b"
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "epochs": {
+       "high": 5,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.001,
+       "low": 1e-06,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.39396222679058324,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "lr": 0.011488591060885364,
+      "x": 0.9803698933867212
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "bayesian/default_trial_observation",
+   "request": {
+    "base_config": {
+     "lr": 0.001,
+     "x": 0.4
+    },
+    "bayesian": {
+     "candidates": 64,
+     "initial_trials": 1,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {}
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "x": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "lr": 0.04674160403803687,
+      "x": 0.3674551462042899
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "bayesian/default_trial_without_paths",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 64,
+     "initial_trials": 1,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {}
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "x": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.3939622273492285,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "train.learning_rate": 0.001299096072591558,
+      "train.optimizer": "sgd"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "bayesian/declared_default_trial",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 64,
+     "initial_trials": 1,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {}
+     }
+    ],
+    "method": "bayesian",
+    "model": "hpo-fixture",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "train.learning_rate": {
+       "high": 0.01,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "train.optimizer": {
+       "choices": [
+        "adamw",
+        "sgd"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.11640198331571092,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "train.epochs": 6,
+      "train.learning_rate": 0.0013525391154789047,
+      "train.optimizer": "sgd"
+     },
+     "schema_version": 1,
+     "trial": 4
+    }
+   },
+   "name": "bayesian/declared_scored_history",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {
+       "train.epochs": 2,
+       "train.learning_rate": 0.0001,
+       "train.optimizer": "adamw"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.8
+       }
+      },
+      "hyperparameters": {
+       "train.epochs": 6,
+       "train.learning_rate": 0.001,
+       "train.optimizer": "sgd"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.4
+       }
+      },
+      "hyperparameters": {
+       "train.epochs": 9,
+       "train.learning_rate": 0.005,
+       "train.optimizer": "sgd"
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "hpo-fixture",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "train.epochs": {
+       "high": 10,
+       "low": 1,
+       "step": 1,
+       "type": "integer"
+      },
+      "train.learning_rate": {
+       "high": 0.01,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "train.optimizer": {
+       "choices": [
+        "adamw",
+        "sgd"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 4,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.05222009521007687,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "n": 2,
+      "s": "b"
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "bayesian/discrete_last_configuration",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 64,
+     "initial_trials": 1,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.0
+       }
+      },
+      "hyperparameters": {
+       "n": 1,
+       "s": "a"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {
+       "n": 2,
+       "s": "a"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 1.0
+       }
+      },
+      "hyperparameters": {
+       "n": 1,
+       "s": "b"
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "n": {
+       "high": 2,
+       "low": 1,
+       "type": "integer"
+      },
+      "s": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "No valid proposal for trial 3 in 20 attempts",
+     "type": "ValueError"
+    }
+   },
+   "name": "bayesian/error_discrete_exhausted",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 64,
+     "initial_trials": 1,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {
+       "n": 1,
+       "s": "a"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {
+       "n": 2,
+       "s": "a"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {
+       "n": 1,
+       "s": "b"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {
+       "n": 2,
+       "s": "b"
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "n": {
+       "high": 2,
+       "low": 1,
+       "type": "integer"
+      },
+      "s": {
+       "choices": [
+        "a",
+        "b"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "Value does not match the schema",
+     "type": "ValidationError"
+    }
+   },
+   "name": "bayesian/error_broken_base_config",
+   "request": {
+    "base_config": {
+     "train": {
+      "epochs": 0
+     }
+    },
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.5
+       }
+      },
+      "hyperparameters": {
+       "train.epochs": 2,
+       "train.learning_rate": 0.0001,
+       "train.optimizer": "adamw"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.8
+       }
+      },
+      "hyperparameters": {
+       "train.epochs": 6,
+       "train.learning_rate": 0.001,
+       "train.optimizer": "sgd"
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": 0.4
+       }
+      },
+      "hyperparameters": {
+       "train.epochs": 9,
+       "train.learning_rate": 0.005,
+       "train.optimizer": "sgd"
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "hpo-fixture",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "train.learning_rate": {
+       "high": 0.01,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "train.optimizer": {
+       "choices": [
+        "adamw",
+        "sgd"
+       ],
+       "type": "string"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "error": {
+     "message": "No valid proposal for trial 3 in 3 attempts: train.nope is not a tunable field",
+     "type": "ValueError"
+    }
+   },
+   "name": "bayesian/error_untunable_path",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": true,
+    "grid_points": 3,
+    "history": [],
+    "method": "bayesian",
+    "model": "hpo-fixture",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 3,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "train.nope": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 8
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 2,
+      "lr": 1.4969355649410284e-05,
+      "opt": "b",
+      "rungs": 4
+     },
+     "schema_version": 1,
+     "trial": 1
+    }
+   },
+   "name": "bayesian/sequential_stepped_trial_1",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 1,
+    "trials": 10
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 1,
+      "lr": 5.273513616031033e-05,
+      "opt": "c",
+      "rungs": 8
+     },
+     "schema_version": 1,
+     "trial": 2
+    }
+   },
+   "name": "bayesian/sequential_stepped_trial_2",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6561992233265315
+       }
+      },
+      "hyperparameters": {
+       "count": 2,
+       "lr": 1.4969355649410284e-05,
+       "opt": "b",
+       "rungs": 4
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 10
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.15668882062565748,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 1,
+      "lr": 7.477807461023533e-05,
+      "opt": "c",
+      "rungs": 8
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "bayesian/sequential_stepped_trial_3",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6561992233265315
+       }
+      },
+      "hyperparameters": {
+       "count": 2,
+       "lr": 1.4969355649410284e-05,
+       "opt": "b",
+       "rungs": 4
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.46947498207965055
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 5.273513616031033e-05,
+       "opt": "c",
+       "rungs": 8
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 10
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.19265779317338685,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 1,
+      "lr": 0.0003211567751718573,
+      "opt": "c",
+      "rungs": 12
+     },
+     "schema_version": 1,
+     "trial": 4
+    }
+   },
+   "name": "bayesian/sequential_stepped_trial_4",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6561992233265315
+       }
+      },
+      "hyperparameters": {
+       "count": 2,
+       "lr": 1.4969355649410284e-05,
+       "opt": "b",
+       "rungs": 4
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.46947498207965055
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 5.273513616031033e-05,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.4315564303187024
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 7.477807461023533e-05,
+       "opt": "c",
+       "rungs": 8
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 4,
+    "trials": 10
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.27856505261390385,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 1,
+      "lr": 0.0002036270440370185,
+      "opt": "c",
+      "rungs": 8
+     },
+     "schema_version": 1,
+     "trial": 5
+    }
+   },
+   "name": "bayesian/sequential_stepped_trial_5",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6561992233265315
+       }
+      },
+      "hyperparameters": {
+       "count": 2,
+       "lr": 1.4969355649410284e-05,
+       "opt": "b",
+       "rungs": 4
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.46947498207965055
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 5.273513616031033e-05,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.4315564303187024
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 7.477807461023533e-05,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.773320727902806
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.0003211567751718573,
+       "opt": "c",
+       "rungs": 12
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 5,
+    "trials": 10
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.36494498727144997,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 1,
+      "lr": 0.003031054753696042,
+      "opt": "c",
+      "rungs": 8
+     },
+     "schema_version": 1,
+     "trial": 6
+    }
+   },
+   "name": "bayesian/sequential_stepped_trial_6",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6561992233265315
+       }
+      },
+      "hyperparameters": {
+       "count": 2,
+       "lr": 1.4969355649410284e-05,
+       "opt": "b",
+       "rungs": 4
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.46947498207965055
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 5.273513616031033e-05,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.4315564303187024
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 7.477807461023533e-05,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.773320727902806
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.0003211567751718573,
+       "opt": "c",
+       "rungs": 12
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.3227911357880563
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.0002036270440370185,
+       "opt": "c",
+       "rungs": 8
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 6,
+    "trials": 10
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.09714349019331517,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 1,
+      "lr": 0.0006691774931346233,
+      "opt": "c",
+      "rungs": 8
+     },
+     "schema_version": 1,
+     "trial": 7
+    }
+   },
+   "name": "bayesian/sequential_stepped_trial_7",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6561992233265315
+       }
+      },
+      "hyperparameters": {
+       "count": 2,
+       "lr": 1.4969355649410284e-05,
+       "opt": "b",
+       "rungs": 4
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.46947498207965055
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 5.273513616031033e-05,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.4315564303187024
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 7.477807461023533e-05,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.773320727902806
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.0003211567751718573,
+       "opt": "c",
+       "rungs": 12
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.3227911357880563
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.0002036270440370185,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.27039844540939784
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.003031054753696042,
+       "opt": "c",
+       "rungs": 8
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 7,
+    "trials": 10
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.050952171977680566,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 1,
+      "lr": 0.00511827839372636,
+      "opt": "b",
+      "rungs": 8
+     },
+     "schema_version": 1,
+     "trial": 8
+    }
+   },
+   "name": "bayesian/sequential_stepped_trial_8",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6561992233265315
+       }
+      },
+      "hyperparameters": {
+       "count": 2,
+       "lr": 1.4969355649410284e-05,
+       "opt": "b",
+       "rungs": 4
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.46947498207965055
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 5.273513616031033e-05,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.4315564303187024
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 7.477807461023533e-05,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.773320727902806
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.0003211567751718573,
+       "opt": "c",
+       "rungs": 12
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.3227911357880563
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.0002036270440370185,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.27039844540939784
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.003031054753696042,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.1936146685905212
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.0006691774931346233,
+       "opt": "c",
+       "rungs": 8
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 8,
+    "trials": 10
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.12217855215149873,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 1,
+      "lr": 0.1,
+      "opt": "b",
+      "rungs": 8
+     },
+     "schema_version": 1,
+     "trial": 9
+    }
+   },
+   "name": "bayesian/sequential_stepped_trial_9",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6561992233265315
+       }
+      },
+      "hyperparameters": {
+       "count": 2,
+       "lr": 1.4969355649410284e-05,
+       "opt": "b",
+       "rungs": 4
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.46947498207965055
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 5.273513616031033e-05,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.4315564303187024
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 7.477807461023533e-05,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.773320727902806
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.0003211567751718573,
+       "opt": "c",
+       "rungs": 12
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.3227911357880563
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.0002036270440370185,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.27039844540939784
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.003031054753696042,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.1936146685905212
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.0006691774931346233,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.1272809760917269
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.00511827839372636,
+       "opt": "b",
+       "rungs": 8
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 9,
+    "trials": 10
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.13352417561880814,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "count": 1,
+      "lr": 0.0027167420438012546,
+      "opt": "b",
+      "rungs": 8
+     },
+     "schema_version": 1,
+     "trial": 10
+    }
+   },
+   "name": "bayesian/sequential_stepped_trial_10",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6561992233265315
+       }
+      },
+      "hyperparameters": {
+       "count": 2,
+       "lr": 1.4969355649410284e-05,
+       "opt": "b",
+       "rungs": 4
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.46947498207965055
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 5.273513616031033e-05,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.4315564303187024
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 7.477807461023533e-05,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.773320727902806
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.0003211567751718573,
+       "opt": "c",
+       "rungs": 12
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.3227911357880563
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.0002036270440370185,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.27039844540939784
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.003031054753696042,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.1936146685905212
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.0006691774931346233,
+       "opt": "c",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.1272809760917269
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.00511827839372636,
+       "opt": "b",
+       "rungs": 8
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.45
+       }
+      },
+      "hyperparameters": {
+       "count": 1,
+       "lr": 0.1,
+       "opt": "b",
+       "rungs": 8
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 0,
+    "space": {
+     "params": {
+      "count": {
+       "high": 3,
+       "low": 1,
+       "type": "integer"
+      },
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "opt": {
+       "choices": [
+        "a",
+        "b",
+        "c"
+       ],
+       "type": "string"
+      },
+      "rungs": {
+       "high": 14.4,
+       "low": 0,
+       "step": 4,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 10,
+    "trials": 10
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "lr": 0.00022143109646012332,
+      "x": 0.8271865416585464
+     },
+     "schema_version": 1,
+     "trial": 1
+    }
+   },
+   "name": "bayesian/sequential_peaked_trial_1",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 2,
+    "space": {
+     "params": {
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "x": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 1,
+    "trials": 12
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "lr": 3.422348007823343e-05,
+      "x": 0.37811608650444295
+     },
+     "schema_version": 1,
+     "trial": 2
+    }
+   },
+   "name": "bayesian/sequential_peaked_trial_2",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.12335453565842963
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00022143109646012332,
+       "x": 0.8271865416585464
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 2,
+    "space": {
+     "params": {
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "x": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 2,
+    "trials": 12
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.15688133821346328,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "lr": 0.00029471007978940534,
+      "x": 0.8479865879570639
+     },
+     "schema_version": 1,
+     "trial": 3
+    }
+   },
+   "name": "bayesian/sequential_peaked_trial_3",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.12335453565842963
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00022143109646012332,
+       "x": 0.8271865416585464
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6406606638004285
+       }
+      },
+      "hyperparameters": {
+       "lr": 3.422348007823343e-05,
+       "x": 0.37811608650444295
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 2,
+    "space": {
+     "params": {
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "x": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 3,
+    "trials": 12
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.27484044122128465,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "lr": 0.0009291194206399898,
+      "x": 0.9942372064707201
+     },
+     "schema_version": 1,
+     "trial": 4
+    }
+   },
+   "name": "bayesian/sequential_peaked_trial_4",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.12335453565842963
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00022143109646012332,
+       "x": 0.8271865416585464
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6406606638004285
+       }
+      },
+      "hyperparameters": {
+       "lr": 3.422348007823343e-05,
+       "x": 0.37811608650444295
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.09228544937082324
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00029471007978940534,
+       "x": 0.8479865879570639
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 2,
+    "space": {
+     "params": {
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "x": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 4,
+    "trials": 12
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.19128673668854168,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "lr": 0.009454376773294823,
+      "x": 0.8262962352146365
+     },
+     "schema_version": 1,
+     "trial": 5
+    }
+   },
+   "name": "bayesian/sequential_peaked_trial_5",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.12335453565842963
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00022143109646012332,
+       "x": 0.8271865416585464
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6406606638004285
+       }
+      },
+      "hyperparameters": {
+       "lr": 3.422348007823343e-05,
+       "x": 0.37811608650444295
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.09228544937082324
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00029471007978940534,
+       "x": 0.8479865879570639
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.08683039034500699
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0009291194206399898,
+       "x": 0.9942372064707201
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 2,
+    "space": {
+     "params": {
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "x": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 5,
+    "trials": 12
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.17612947120094116,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "lr": 0.00025962419490624546,
+      "x": 1.0
+     },
+     "schema_version": 1,
+     "trial": 6
+    }
+   },
+   "name": "bayesian/sequential_peaked_trial_6",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.12335453565842963
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00022143109646012332,
+       "x": 0.8271865416585464
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6406606638004285
+       }
+      },
+      "hyperparameters": {
+       "lr": 3.422348007823343e-05,
+       "x": 0.37811608650444295
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.09228544937082324
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00029471007978940534,
+       "x": 0.8479865879570639
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.08683039034500699
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0009291194206399898,
+       "x": 0.9942372064707201
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.2539156307002154
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.009454376773294823,
+       "x": 0.8262962352146365
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 2,
+    "space": {
+     "params": {
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "x": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 6,
+    "trials": 12
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.25588281016923003,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "lr": 0.0006697992058750616,
+      "x": 0.7367356065651687
+     },
+     "schema_version": 1,
+     "trial": 7
+    }
+   },
+   "name": "bayesian/sequential_peaked_trial_7",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.12335453565842963
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00022143109646012332,
+       "x": 0.8271865416585464
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6406606638004285
+       }
+      },
+      "hyperparameters": {
+       "lr": 3.422348007823343e-05,
+       "x": 0.37811608650444295
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.09228544937082324
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00029471007978940534,
+       "x": 0.8479865879570639
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.08683039034500699
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0009291194206399898,
+       "x": 0.9942372064707201
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.2539156307002154
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.009454376773294823,
+       "x": 0.8262962352146365
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.17574789708408112
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00025962419490624546,
+       "x": 1.0
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 2,
+    "space": {
+     "params": {
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "x": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 7,
+    "trials": 12
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.09329034344783338,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "lr": 0.0016076351188746719,
+      "x": 0.4042490697141341
+     },
+     "schema_version": 1,
+     "trial": 8
+    }
+   },
+   "name": "bayesian/sequential_peaked_trial_8",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.12335453565842963
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00022143109646012332,
+       "x": 0.8271865416585464
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6406606638004285
+       }
+      },
+      "hyperparameters": {
+       "lr": 3.422348007823343e-05,
+       "x": 0.37811608650444295
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.09228544937082324
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00029471007978940534,
+       "x": 0.8479865879570639
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.08683039034500699
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0009291194206399898,
+       "x": 0.9942372064707201
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.2539156307002154
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.009454376773294823,
+       "x": 0.8262962352146365
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.17574789708408112
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00025962419490624546,
+       "x": 1.0
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.008923322894336191
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0006697992058750616,
+       "x": 0.7367356065651687
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 2,
+    "space": {
+     "params": {
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "x": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 8,
+    "trials": 12
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.08248347277107396,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "lr": 0.08130798142940697,
+      "x": 0.026292865112925168
+     },
+     "schema_version": 1,
+     "trial": 9
+    }
+   },
+   "name": "bayesian/sequential_peaked_trial_9",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.12335453565842963
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00022143109646012332,
+       "x": 0.8271865416585464
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6406606638004285
+       }
+      },
+      "hyperparameters": {
+       "lr": 3.422348007823343e-05,
+       "x": 0.37811608650444295
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.09228544937082324
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00029471007978940534,
+       "x": 0.8479865879570639
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.08683039034500699
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0009291194206399898,
+       "x": 0.9942372064707201
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.2539156307002154
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.009454376773294823,
+       "x": 0.8262962352146365
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.17574789708408112
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00025962419490624546,
+       "x": 1.0
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.008923322894336191
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0006697992058750616,
+       "x": 0.7367356065651687
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.0980969324879903
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0016076351188746719,
+       "x": 0.4042490697141341
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 2,
+    "space": {
+     "params": {
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "x": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 9,
+    "trials": 12
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.025957072474788852,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "lr": 0.0011784325671880976,
+      "x": 0.7060394155421312
+     },
+     "schema_version": 1,
+     "trial": 10
+    }
+   },
+   "name": "bayesian/sequential_peaked_trial_10",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.12335453565842963
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00022143109646012332,
+       "x": 0.8271865416585464
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6406606638004285
+       }
+      },
+      "hyperparameters": {
+       "lr": 3.422348007823343e-05,
+       "x": 0.37811608650444295
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.09228544937082324
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00029471007978940534,
+       "x": 0.8479865879570639
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.08683039034500699
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0009291194206399898,
+       "x": 0.9942372064707201
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.2539156307002154
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.009454376773294823,
+       "x": 0.8262962352146365
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.17574789708408112
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00025962419490624546,
+       "x": 1.0
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.008923322894336191
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0006697992058750616,
+       "x": 0.7367356065651687
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.0980969324879903
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0016076351188746719,
+       "x": 0.4042490697141341
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -1.3660334942672
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.08130798142940697,
+       "x": 0.026292865112925168
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 2,
+    "space": {
+     "params": {
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "x": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 10,
+    "trials": 12
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.01016630350740852,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "lr": 0.0006568275485959406,
+      "x": 0.5028295292403822
+     },
+     "schema_version": 1,
+     "trial": 11
+    }
+   },
+   "name": "bayesian/sequential_peaked_trial_11",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.12335453565842963
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00022143109646012332,
+       "x": 0.8271865416585464
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6406606638004285
+       }
+      },
+      "hyperparameters": {
+       "lr": 3.422348007823343e-05,
+       "x": 0.37811608650444295
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.09228544937082324
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00029471007978940534,
+       "x": 0.8479865879570639
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.08683039034500699
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0009291194206399898,
+       "x": 0.9942372064707201
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.2539156307002154
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.009454376773294823,
+       "x": 0.8262962352146365
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.17574789708408112
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00025962419490624546,
+       "x": 1.0
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.008923322894336191
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0006697992058750616,
+       "x": 0.7367356065651687
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.0980969324879903
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0016076351188746719,
+       "x": 0.4042490697141341
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -1.3660334942672
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.08130798142940697,
+       "x": 0.026292865112925168
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.0013075658902368121
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0011784325671880976,
+       "x": 0.7060394155421312
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 2,
+    "space": {
+     "params": {
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "x": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 11,
+    "trials": 12
+   }
+  },
+  {
+   "expected": {
+    "result": {
+     "acquisition": 0.004709351254854736,
+     "attempts": 1,
+     "default": false,
+     "hyperparameters": {
+      "lr": 0.0009724073921245532,
+      "x": 0.6690351903954076
+     },
+     "schema_version": 1,
+     "trial": 12
+    }
+   },
+   "name": "bayesian/sequential_peaked_trial_12",
+   "request": {
+    "base_config": {},
+    "bayesian": {
+     "candidates": 128,
+     "initial_trials": 2,
+     "xi": 0.01
+    },
+    "default_first": false,
+    "grid_points": 3,
+    "history": [
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.12335453565842963
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00022143109646012332,
+       "x": 0.8271865416585464
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.6406606638004285
+       }
+      },
+      "hyperparameters": {
+       "lr": 3.422348007823343e-05,
+       "x": 0.37811608650444295
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.09228544937082324
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00029471007978940534,
+       "x": 0.8479865879570639
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.08683039034500699
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0009291194206399898,
+       "x": 0.9942372064707201
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.2539156307002154
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.009454376773294823,
+       "x": 0.8262962352146365
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.17574789708408112
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.00025962419490624546,
+       "x": 1.0
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.008923322894336191
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0006697992058750616,
+       "x": 0.7367356065651687
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.0980969324879903
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0016076351188746719,
+       "x": 0.4042490697141341
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -1.3660334942672
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.08130798142940697,
+       "x": 0.026292865112925168
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.0013075658902368121
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0011784325671880976,
+       "x": 0.7060394155421312
+      }
+     },
+     {
+      "evaluation": {
+       "metrics": {
+        "score": -0.04720719606484902
+       }
+      },
+      "hyperparameters": {
+       "lr": 0.0006568275485959406,
+       "x": 0.5028295292403822
+      }
+     }
+    ],
+    "method": "bayesian",
+    "model": "unknown-model",
+    "objective": {
+     "direction": "maximize",
+     "metric": "score"
+    },
+    "sample_attempts": 20,
+    "schema_version": 1,
+    "seed": 2,
+    "space": {
+     "params": {
+      "lr": {
+       "high": 0.1,
+       "low": 1e-05,
+       "scale": "log",
+       "type": "number"
+      },
+      "x": {
+       "high": 1.0,
+       "low": 0.0,
+       "type": "number"
+      }
+     }
+    },
+    "trial": 12,
+    "trials": 12
+   }
+  }
+ ],
+ "propose": "khai.harness.cv.runner.gears.hpo_gear.decisions.propose:propose",
+ "source": "tao-khai 265267b (khai/harness/cv/runner/gears/hpo_gear)"
+}

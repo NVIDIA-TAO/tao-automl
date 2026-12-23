@@ -5,29 +5,37 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "khai-automl"
 version = "0.1.0.dev0"
-description = "KHAI AutoML gear: the HPO gear's skill (its steps and trial proposer are khai's, khai.harness.cv.runner.gears.hpo_gear)"
+description = "KHAI AutoML gear: the HPO gear's declarations and its rules (the trial proposer and the propose_trial layout), run by decide Jobs in the hpo image"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}
-# khai 0.1.0.dev5 holds the HPO gear this repository no longer carries.
+# The gear's rules import khai.core only; the decide operation that runs them is khai.op's.
 dependencies = ["khai>=0.1.0.dev5,<0.2"]
 
 [project.optional-dependencies]
+ops = ["khai[op]>=0.1.0.dev5,<0.2"]
 test = []
-dev = ["khai-automl[test]", "pytest>=8,<10", "pytest-cov>=5,<8"]
+dev = ["khai-automl[ops,test]", "pytest>=8,<10", "pytest-cov>=5,<8"]
 
-# No ``khai.gears`` entry point: the HPO gear's rules are built into khai.
+# The gear reaches the system through the stack plug-in only: its declarations travel in the
+# image's describe document and its decisions are registered in ``Registries.decisions``.
+[project.entry-points."khai.stacks"]
+hpo = "khai_automl.ops.plugin:PLUGIN"
 
 [tool.setuptools.package-data]
-khai_automl = ["skills/**/*"]
+khai_automl = ["gear/*.yaml", "gear/workflows/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--import-mode=importlib --strict-markers"
-pythonpath = ["tests"]
+pythonpath = ["tests", "tests/gear"]
 markers = [
     "integration: end-to-end checks that start external processes or services",
 ]
 
 [tool.ruff.lint]
 extend-select = ["PLC0415"]
+
+[tool.ruff.lint.per-file-ignores]
+# The sampler is tao-khai's file, moved as it is: its int(round(...)) casts stay.
+"gear/decisions/sampler.py" = ["RUF046"]

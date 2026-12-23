@@ -1,0 +1,59 @@
+# The hpo gear's step types: each entry is a step type's gear, kind, operation, summary, options,
+# needs/gives and how it becomes Jobs. The host installs them from this image's describe
+# document (capabilities.gears).
+#
+# propose_trial is laid out by a decision, not a build template: resolving and checking the
+# search space, recording the finished trials and method bayesian's objective need branching.
+# layout names the component (gear/components.yaml) whose decide Job returns the build list.
+propose_trial:
+  gear: hpo_gear
+  kind: trial-proposer
+  operation: null
+  summary: Propose the next trial's hyperparameters from the search space, the method, the KPI
+    objective and the trials so far.
+  options:
+    space:
+      type: object
+      nullable: true
+      configurable: true
+      schema:
+        type: object
+        additionalProperties: false
+        required: [params]
+        properties:
+          params:
+            type: object
+            minProperties: 1
+            propertyNames: {minLength: 1}
+            additionalProperties:
+              anyOf:
+                - type: object
+                  additionalProperties: false
+                  properties:
+                    low: {type: number}
+                    high: {type: number}
+                    scale: {type: string, enum: [linear, log], default: linear}
+                    step: {type: number}
+                    choices: {type: array, items: {}}
+                    type: {type: string, enum: [number, integer, string, boolean]}
+                - type: "null"
+          grid_points: {type: integer, minimum: 2}
+          sample_attempts: {type: integer, minimum: 1}
+    method:
+      type: text
+      choices: [random, grid, bayesian]
+      default: random
+      configurable: true
+    seed:
+      type: integer
+      minimum: 0
+      default: 0
+      configurable: true
+    default_first:
+      type: boolean
+      default: true
+      configurable: true
+  needs: []
+  gives: [hyperparameters]
+  sections: [round]
+  layout: hpo.propose_trial.layout

@@ -1,0 +1,4 @@
+# The model operations this gear starts as Jobs: none. Its image runs only decide Jobs (the trial
+# proposer and the propose_trial layout); the round's train/evaluate steps are the model stack's
+# operations, started by the workflow's own steps.
+ops: []

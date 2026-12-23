@@ -1,0 +1,59 @@
+# The hpo gear: what it works on, the workflow a stage of it runs, its own settings and run
+# state, its part of a stage result, and the decisions a decide Job answers in this image.
+name: hpo_gear
+title: HPO gear
+addresses: [task]                    # it works on an unmet task objective (accuracy)
+workflow: hpo                        # the workflow a stage of this gear runs when the request names none
+state: [trial_history, hpo_space]    # run state only this gear's steps and decisions read or write
+defaults:
+  values:
+    budget_splits: {search: 0.9, reserve: 0.1}   # share of a stage's GPU budget per part
+    grid_points: 3                   # points per ranged param of a grid, unless the space sets its own
+    sample_attempts: 20              # proposals tried per trial before the trial fails
+    bayesian:
+      initial_trials: 2              # scored trials before the model replaces the random draw
+      candidates: 512                # candidate configurations the model ranks per trial
+      xi: 0.01                       # expected-improvement margin over the best scored trial
+  schema:
+    type: object
+    additionalProperties: false
+    required: [budget_splits, grid_points, sample_attempts, bayesian]
+    properties:
+      budget_splits:
+        type: object
+        description: The share of a stage's GPU budget per part; the shares sum to 1.
+        additionalProperties: false
+        required: [search, reserve]
+        properties:
+          search: {type: number, minimum: 0, maximum: 1}
+          reserve: {type: number, minimum: 0, maximum: 1}
+      grid_points: {type: integer, minimum: 2}
+      sample_attempts: {type: integer, minimum: 1}
+      bayesian:
+        type: object
+        additionalProperties: false
+        required: [initial_trials, candidates, xi]
+        properties:
+          initial_trials: {type: integer, minimum: 1}
+          candidates: {type: integer, minimum: 1}
+          xi: {type: number, minimum: 0}
+result:
+  type: object
+  additionalProperties: false
+  properties:
+    hyperparameters:
+      type: object
+      description: The winning trial's configuration (flat dot path -> value); absent when the
+        best checkpoint is the start checkpoint or the default trial's.
+decisions:
+  next_trial:
+    component: hpo.propose
+    summary: Propose the next trial's hyperparameters from the search space, the method, the
+      KPI objective and the trials so far. A coded rule; it never asks.
+guide: >-
+  Tunes a model's training settings: each trial fine-tunes the start checkpoint with one proposed
+  configuration and is scored on the proxy set; the best checkpoint is kept. Choose it when a task
+  objective is unmet and the model declares tunable fields. A stage costs one training per trial.
+  Its result names the winning configuration under hyperparameters. A trial whose proposal or
+  training fails counts against max_failed_trials; the stage stops for inspection past it.
+skill: .agents/skills/khai-hpo-gear

@@ -1,0 +1,244 @@
+# The components the hpo gear's steps call (a build entry names one): each entry is the
+# operation whose Job does the work (null: answered by a decide Job in this image), a summary
+# and the JSON Schemas of its request and of its result. The functions are gear/decisions/.
+#
+# The search-space shape ($defs.space) is tao-khai's (khai.core.cv.config.tuning resolves it):
+# params by dot path, each low/high (linear or log, quantized by step) or choices, its type
+# filled once resolved against the model's configuration; a null param is a removed one.
+
+hpo.propose:
+  operation: null
+  summary: Propose the next trial's hyperparameters from the search space, the method, the KPI
+    objective and the trials so far.
+  request:
+    type: object
+    additionalProperties: false
+    required: [schema_version, model, space, method, seed, trial, trials, default_first,
+               base_config, grid_points, sample_attempts, history]
+    properties:
+      schema_version: {type: integer, const: 1}
+      model: {type: string, minLength: 1, description: "The bound model's id."}
+      configuration:
+        description: The bound model's configuration entry as its image's describe document
+          carries it; a proposal is checked against it as a full trial config. Without one a
+          proposal is checked against the space's own types and bounds.
+        anyOf:
+          - type: object
+            required: [schema, defaults, tunable]
+            properties:
+              schema: {type: object, description: "JSON Schema of the model's configuration."}
+              defaults: {type: object, description: "The model's default configuration."}
+              tunable: {type: object, description: "Dot path -> the field's declared search range."}
+          - type: "null"
+      space: {$ref: "#/$defs/space"}
+      method: {type: string, enum: [random, grid, bayesian]}
+      seed: {type: integer, minimum: 0}
+      trial: {type: integer, minimum: 1}
+      trials: {type: integer, minimum: 1}
+      default_first: {type: boolean}
+      base_config: {type: object, description: "The model config a trial's values apply over."}
+      grid_points: {type: integer, minimum: 2}
+      sample_attempts: {type: integer, minimum: 1}
+      history:
+        type: array
+        description: The finished trials, in order.
+        items:
+          type: object
+          description: One finished trial; a field is null when the trial did not produce it
+            (a failed round).
+          additionalProperties: false
+          required: [hyperparameters, evaluation]
+          properties:
+            hyperparameters: {anyOf: [{type: object}, {type: "null"}]}
+            evaluation: {anyOf: [{type: object}, {type: "null"}]}
+      objective:
+        type: object
+        description: What method bayesian optimizes - the run KPI's first objective.
+        additionalProperties: false
+        required: [metric]
+        properties:
+          metric: {type: string, minLength: 1}
+          direction: {type: string, enum: [maximize, minimize], default: maximize}
+      bayesian:
+        type: object
+        description: Method bayesian's settings - the scored trials before the model fits, the
+          candidate set's size and the expected-improvement xi.
+        additionalProperties: false
+        required: [initial_trials, candidates, xi]
+        properties:
+          initial_trials: {type: integer, minimum: 1}
+          candidates: {type: integer, minimum: 1}
+          xi: {type: number, minimum: 0}
+    if: {required: [method], properties: {method: {const: bayesian}}}
+    then: {required: [objective, bayesian]}
+    $defs:
+      space: &space
+        type: object
+        additionalProperties: false
+        required: [params]
+        properties:
+          params:
+            type: object
+            minProperties: 1
+            propertyNames: {minLength: 1}
+            additionalProperties:
+              anyOf:
+                - type: object
+                  additionalProperties: false
+                  properties:
+                    low: {type: number}
+                    high: {type: number}
+                    scale: {type: string, enum: [linear, log], default: linear}
+                    step: {type: number}
+                    choices: {type: array, items: {}}
+                    type: {type: string, enum: [number, integer, string, boolean]}
+                - type: "null"
+          grid_points: {type: integer, minimum: 2}
+          sample_attempts: {type: integer, minimum: 1}
+  result:
+    type: object
+    description: One trial's hyperparameters ({} for the default trial), whether it is the
+      default, and how many sampling attempts the proposal took. acquisition is the expected
+      improvement of a model-based proposal - absent for the other methods and for a bayesian
+      proposal that fell back to a random draw.
+    additionalProperties: false
+    required: [schema_version, trial, hyperparameters, default, attempts]
+    properties:
+      schema_version: {type: integer, const: 1}
+      trial: {type: integer, minimum: 1}
+      hyperparameters: {type: object}
+      default: {type: boolean}
+      attempts: {type: integer, minimum: 1}
+      acquisition: {type: number}
+
+hpo.propose_trial.layout:
+  operation: null
+  summary: Lay out one round's propose_trial step - resolve and check the run's search space,
+    record the round before, and return the build list with the gear's updated state.
+  request:
+    type: object
+    additionalProperties: false
+    required: [schema_version, step_id, options, state]
+    properties:
+      schema_version: {type: integer, const: 1}
+      step_id: {type: string, minLength: 1, description: "The step's id in the graph."}
+      options:
+        type: object
+        description: The step's options after defaults.
+        additionalProperties: false
+        required: [method, seed, default_first]
+        properties:
+          space: {anyOf: [{$ref: "#/$defs/space"}, {type: "null"}]}
+          method: {type: string, enum: [random, grid, bayesian]}
+          seed: {type: integer, minimum: 0}
+          default_first: {type: boolean}
+      state:
+        type: object
+        description: The plan state the layout reads; whatever else the engine passes
+          (the binding, slots, datasets, settings...) is allowed and not read.
+        required: [model, round, rounds, steps, sources, defaults]
+        properties:
+          model: {type: string, minLength: 1, description: "The bound model's id."}
+          configuration:
+            description: The bound model's configuration entry (schema, defaults, tunable).
+            anyOf: [{type: object}, {type: "null"}]
+          round: {type: integer, minimum: 1, description: "The round being laid out, from 1."}
+          rounds: {type: integer, minimum: 1, description: "The workflow's round count."}
+          kpi: {description: "The run's KPI.", anyOf: [{type: object}, {type: "null"}]}
+          steps:
+            type: array
+            description: The workflow's steps with their resolved options.
+            items:
+              type: object
+              additionalProperties: false
+              required: [step, options]
+              properties:
+                step: {type: string, minLength: 1}
+                options: {type: object}
+          sources:
+            type: object
+            description: Slot -> the step that last gave it.
+            additionalProperties: {type: string, minLength: 1}
+          defaults: {$ref: "#/$defs/defaults"}
+          trial_history:
+            description: The gear's state - null before the first round sets it.
+            anyOf: [{$ref: "#/$defs/trial_history"}, {type: "null"}]
+          hpo_space: {anyOf: [{$ref: "#/$defs/space"}, {type: "null"}]}
+    $defs:
+      space: *space
+      defaults:
+        type: object
+        description: The gear's defaults (gear.yaml defaults) and, under methods, the method
+          defaults the site resolved (not read by this gear).
+        additionalProperties: false
+        required: [budget_splits, grid_points, sample_attempts, bayesian]
+        properties:
+          methods: {type: object}
+          budget_splits:
+            type: object
+            description: The share of a stage's GPU budget per part; the shares sum to 1.
+            additionalProperties: false
+            required: [search, reserve]
+            properties:
+              search: {type: number, minimum: 0, maximum: 1}
+              reserve: {type: number, minimum: 0, maximum: 1}
+          grid_points: {type: integer, minimum: 2}
+          sample_attempts: {type: integer, minimum: 1}
+          bayesian:
+            type: object
+            additionalProperties: false
+            required: [initial_trials, candidates, xi]
+            properties:
+              initial_trials: {type: integer, minimum: 1}
+              candidates: {type: integer, minimum: 1}
+              xi: {type: number, minimum: 0}
+      trial_history: &trial_history
+        type: array
+        description: One record per finished round - links to what its proposal and its
+          evaluation returned, null when the step has no result.
+        items:
+          type: object
+          additionalProperties: false
+          required: [hyperparameters, evaluation]
+          properties:
+            hyperparameters: {$ref: "#/$defs/link"}
+            evaluation: {$ref: "#/$defs/link"}
+      link: &link
+        type: object
+        description: A step-graph link - a value read from an earlier step's result.
+        additionalProperties: false
+        required: [$from, path]
+        properties:
+          $from: {type: string, minLength: 1}
+          path: {type: array, items: {type: [string, integer]}}
+          else: {}
+  result:
+    type: object
+    additionalProperties: false
+    required: [schema_version, build, state]
+    properties:
+      schema_version: {type: integer, const: 1}
+      build:
+        type: array
+        description: The step's build list (tao-khai's build entry shape).
+        minItems: 1
+        items:
+          type: object
+          additionalProperties: false
+          required: [component, request]
+          properties:
+            component: {type: string, minLength: 1}
+            request: {type: object}
+            give: {type: object, additionalProperties: {type: array}}
+      state:
+        type: object
+        description: The gear's run state after this step, stored before build is resolved.
+        additionalProperties: false
+        required: [hpo_space, trial_history]
+        properties:
+          hpo_space: {$ref: "#/$defs/space"}
+          trial_history: {$ref: "#/$defs/trial_history"}
+    $defs:
+      space: *space
+      trial_history: *trial_history
+      link: *link

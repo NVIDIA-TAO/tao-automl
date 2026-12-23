@@ -11,7 +11,7 @@ not packages, and this script is not a module of the package.
 from setuptools import find_packages, setup
 from setuptools.command.build_py import build_py
 
-NOT_PACKAGED = ["tests", "tests.*", "docs", "docs.*", "docker", "docker.*", "skills", "skills.*",
+NOT_PACKAGED = ["tests", "tests.*", "docs", "docs.*", "docker", "docker.*",
                 "build", "build.*"]
 
 
